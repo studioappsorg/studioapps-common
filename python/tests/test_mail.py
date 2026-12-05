@@ -1,0 +1,62 @@
+import sqlite3
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from studioapps.mail import MailError, MailQueue, Message, smtp_sender
+from studioapps.settings import Sending
+
+
+class FakeSender:
+    def __init__(self, fail: list[MailError | None]) -> None:
+        self.fail = fail
+        self.sent: list[Message] = []
+
+    def send(self, message: Message) -> None:
+        problem = self.fail.pop(0) if self.fail else None
+        if problem:
+            raise problem
+        self.sent.append(message)
+
+
+def message(**extra: str) -> Message:
+    return Message(
+        to="sam@example.com", subject="Your invoice", text="Thanks!", from_email="hi@acme.test", **extra
+    )
+
+
+def test_message_builds_an_email() -> None:
+    email = message(from_name="Acme Bakery", reply_to="accounts@acme.test").to_email()
+    assert email["From"] == "Acme Bakery <hi@acme.test>" and email["Reply-To"] == "accounts@acme.test"
+    assert "@acme.test>" in email["Message-ID"]
+    with pytest.raises(MailError):
+        Message(to="a@b.c", subject="x", text="y", headers={"X-Bad": "a\r\nBcc: evil@x"}).to_email()
+    assert Message.from_json(message().to_json()) == message()
+
+
+def test_queue_retries_then_sends() -> None:
+    queue = MailQueue(sqlite3.connect(":memory:"))
+    queue.create()
+    start = datetime(2026, 12, 5, tzinfo=UTC)
+    queue.add(message(), start)
+    sender = FakeSender([MailError("down")])
+    assert queue.send_due(sender, start) == 0
+    assert queue.send_due(sender, start + timedelta(seconds=30)) == 0  # not due yet
+    assert queue.send_due(sender, start + timedelta(seconds=61)) == 1
+    assert [m.to for m in sender.sent] == ["sam@example.com"]
+
+
+def test_queue_gives_up_on_permanent_errors() -> None:
+    queue = MailQueue(sqlite3.connect(":memory:"))
+    queue.create()
+    queue.add(message())
+    queue.send_due(FakeSender([MailError("refused", retry=False)]))
+    assert [(to, err) for _, to, err in queue.failed()] == [("sam@example.com", "refused")]
+
+
+def test_smtp_sender_needs_settings() -> None:
+    with pytest.raises(MailError):
+        smtp_sender(Sending())
+    sending = {"method": "smtp", "smtp": {"host": "smtp.acme.test", "port": 465, "security": "tls"}}
+    sender = smtp_sender(Sending.model_validate(sending))
+    assert (sender.host, sender.port, sender.security) == ("smtp.acme.test", 465, "tls")
