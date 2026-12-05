@@ -62,4 +62,4 @@ test('empty states carry their next step; notices their action; status has a wor
   assert.match(render(<StatusDot status="down" label="Not responding" />), /Not responding/);
 });
 
-test('version', () => assert.equal(VERSION, '0.2.0'));
+test('version', () => assert.equal(VERSION, '0.2.1'));
