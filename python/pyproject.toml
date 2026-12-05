@@ -2,7 +2,7 @@
 name = "studioapps-common"
 version = "0.1.0"
 description = "Code shared by every Studio app and StudioHub: settings, mail, sign-in and customers"
-readme = "../README.md"
+readme = "README.md"
 license = "MIT"
 authors = [{ name = "Gavin Melhuish" }]
 requires-python = ">=3.12"
