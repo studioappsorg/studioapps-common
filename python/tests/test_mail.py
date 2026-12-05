@@ -60,3 +60,20 @@ def test_smtp_sender_needs_settings() -> None:
     sending = {"method": "smtp", "smtp": {"host": "smtp.acme.test", "port": 465, "security": "tls"}}
     sender = smtp_sender(Sending.model_validate(sending))
     assert (sender.host, sender.port, sender.security) == ("smtp.acme.test", 465, "tls")
+
+
+def test_attachments_travel_as_json_and_go_in_the_email() -> None:
+    from studioapps.mail import Attachment
+
+    pdf = b"%PDF-1.4 invoice"
+    sent = message(attachments=[Attachment("INV-0001.pdf", pdf)])  # type: ignore[arg-type]
+    again = Message.from_json(sent.to_json())
+    assert again == sent
+    parts = [p for p in again.to_email().iter_attachments()]
+    assert [(p.get_filename(), p.get_content_type(), p.get_content()) for p in parts] == [
+        ("INV-0001.pdf", "application/pdf", pdf)
+    ]
+    with pytest.raises(MailError):
+        message(attachments=[Attachment("../x.pdf", pdf)]).to_email()  # type: ignore[arg-type]
+    with pytest.raises(MailError):
+        Message.from_json({**sent.to_json(), "attachments": [{"filename": "a", "content": "not base64!"}]})

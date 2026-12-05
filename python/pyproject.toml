@@ -1,6 +1,6 @@
 [project]
 name = "studioapps-common"
-version = "0.2.0"
+version = "0.2.1"
 description = "Code shared by every Studio app and StudioHub: settings, mail, sign-in and customers"
 readme = "README.md"
 license = "MIT"
@@ -21,6 +21,8 @@ namespaces = true  # studioapps is shared by every StudioApps app: never add stu
 
 [tool.setuptools.package-data]
 "studioapps.common" = ["py.typed"]
+"studioapps.settings" = ["py.typed"]
+"studioapps.mail" = ["py.typed"]
 
 [tool.ruff]
 line-length = 110

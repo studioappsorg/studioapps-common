@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.1 — 5 Dec 2026
+
+For StudioHub iteration F2: Ledger's invoices go through the hub with their PDF.
+
+- **`studioapps.mail`:** `Message.attachments` (`Attachment`: file name, content type, bytes),
+  carried as base64 in `to_json()`, up to 10 MB in all. File names with slashes or line breaks
+  are refused.
+- `studioapps.settings` and `studioapps.mail` are marked as typed (`py.typed`), so apps' mypy
+  checks them without an override.
+
 ## 0.2.0 — 5 Dec 2026
 
 For StudioHub iteration F2 (shared business settings and email).

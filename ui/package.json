@@ -1,6 +1,6 @@
 {
   "name": "@studioapps/ui",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "The shared look and building blocks of every Studio app and StudioHub: toolbar, side panels, settings locks and the linen/navy theme",
   "license": "MIT",
   "author": "Gavin Melhuish",
