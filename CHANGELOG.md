@@ -12,5 +12,5 @@ First release, for StudioHub 0.2.0 (iteration F0).
   - `SettingsGate`, `LockedField` (owner-only and from-StudioHub locks), `ConfirmDangerous`
   - remembered choices scoped to each app
   - the shared light/dark theme cookie
-- **Theme fixes for AA contrast:** muted text #7a6f5e → #6e6352, light success #237a4b → #1f7044, dark accent #3b7dd8 → #2f6bc4 (hover #2a62b5). The contrast test covers every text colour in both themes.
+- **Theme fixes for AA contrast:** muted text #7a6f5e → #6e6352, light success #237a4b → #1f7044, dark accent #3b7dd8 → #2f6bc4 (hover #2a62b5), and the brand's accent word uses the link colour. The contrast test covers every text colour in both themes.
 - **Python:** the `studioapps.common` version module, and empty `settings`, `mail`, `auth` and `customers` modules in the `studioapps` namespace, ready for 0.2.0.
