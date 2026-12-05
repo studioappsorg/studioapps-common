@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: mypy
+      - run: pytest -q
+
+  ui:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  versions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The Python and UI packages carry the same version
+        run: |
+          py=$(grep -m1 '^version' python/pyproject.toml | cut -d'"' -f2)
+          ui=$(node -p "require('./ui/package.json').version")
+          kit=$(grep -o "VERSION = '[^']*'" ui/src/index.ts | cut -d"'" -f2)
+          common=$(grep -o '__version__ = "[^"]*"' python/studioapps/common/__init__.py | cut -d'"' -f2)
+          echo "python $py, ui $ui, ui VERSION $kit, studioapps.common $common"
+          [ "$py" = "$ui" ] && [ "$ui" = "$kit" ] && [ "$kit" = "$common" ]
