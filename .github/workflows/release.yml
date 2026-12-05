@@ -1,37 +1,105 @@
-# When a GitHub release like v0.1.0 is published (which also creates its tag): check the
-# versions match the tag, then attach the packed UI kit to the release. Apps install the kit from that release's address and the Python
-# packages straight from the tag, so no registry or token is needed (design §16, decision 7).
+# Publishes a release of studioapps-common, as StudioHub's release workflow does. Start it from
+# Actions → Release → Run workflow (on main, with the version; the release makes the tag), by
+# pushing a version tag, or by publishing a release on GitHub. It:
+#   0. checks the version is the one in the code (Python and UI kit) and isn't released yet;
+#   1. runs the checks and packs the UI kit;
+#   2. creates the GitHub release with the packed kit attached (or attaches it to the release
+#      that started the run).
+# Apps install the kit from the release's file and the Python packages from its tag, so no
+# registry or token is needed (StudioHub-Functional-Design.md §16, decision 7).
 name: Release
 
 on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, as in python/pyproject.toml and ui/package.json (e.g. 0.1.0)"
+        required: true
+        type: string
+  push:
+    tags: ["v*.*.*"]
   release:
     types: [published]
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  # v1.2.3: "v" + the version typed into Run workflow, or the tag that started the run.
+  TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.event_name == 'release' && github.event.release.tag_name || github.ref_name }}
+
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || env.TAG }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Versions match the tag
+
+      - name: The version is the one in the code, and not released yet
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          tag=${GITHUB_REF_NAME#v}
-          py=$(grep -m1 '^version' python/pyproject.toml | cut -d'"' -f2)
+          version=${TAG#v}
+          if ! [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::'$version' isn't a version like 1.2.3 or 1.2.3-rc.1"; exit 1
+          fi
+          if [[ $GITHUB_EVENT_NAME == workflow_dispatch && $GITHUB_REF != refs/heads/main ]]; then
+            echo "::error::Run it on main (Use workflow from: main), not ${GITHUB_REF#refs/heads/}"; exit 1
+          fi
+          py=$(sed -n 's/^version = "\(.*\)"$/\1/p' python/pyproject.toml)
           ui=$(node -p "require('./ui/package.json').version")
-          [ "$py" = "$tag" ] && [ "$ui" = "$tag" ] || { echo "tag $tag, python $py, ui $ui"; exit 1; }
-      - name: Test and pack the UI kit
+          if [[ $py != "$version" || $ui != "$version" ]]; then
+            echo "::error::The code says Python $py and UI kit $ui, not $version. Set the version first."; exit 1
+          fi
+          if [[ $GITHUB_EVENT_NAME != release ]] && gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::$TAG is already released"; exit 1
+          fi
+
+      - name: Python checks
+        working-directory: python
+        run: |
+          pip install -e ".[dev]"
+          ruff check .
+          mypy
+          pytest -q
+
+      - name: UI kit checks, then pack it
         working-directory: ui
         run: |
           npm ci
           npm run typecheck
           npm test
           npm pack
-      - name: Attach the UI kit to the release
+
+      - name: Publish the release with the UI kit attached
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" "ui/studioapps-ui-${GITHUB_REF_NAME#v}.tgz" --clobber
+        run: |
+          version=${TAG#v}
+          file="ui/studioapps-ui-$version.tgz"
+          if [[ $GITHUB_EVENT_NAME == release ]]; then
+            gh release upload "$TAG" "$file" --clobber
+            exit 0
+          fi
+          notes=$(mktemp)
+          {
+            echo "Install in an app:"
+            echo
+            echo "- Python: \`studioapps-common @ git+https://github.com/$GITHUB_REPOSITORY@$TAG#subdirectory=python\`"
+            echo "- UI kit (package.json): \`\"@studioapps/ui\": \"https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/studioapps-ui-$version.tgz\"\`"
+            echo
+            echo "Changes: see CHANGELOG.md."
+          } > "$notes"
+          target=$(git rev-parse HEAD)
+          gh release create "$TAG" "$file" --target "$target" --title "studioapps-common $version" --notes-file "$notes"
