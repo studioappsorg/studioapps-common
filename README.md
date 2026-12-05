@@ -58,8 +58,10 @@ The UI tests include a contrast check: every text colour meets WCAG AA in both t
 ## Releasing
 
 Set the same version in `python/pyproject.toml`, `python/studioapps/common/__init__.py`,
-`ui/package.json` and `ui/src/index.ts` (CI checks they match), add it to `CHANGELOG.md`, merge,
-then publish a GitHub release named and tagged `vX.Y.Z` on main. The release workflow checks the
-versions and attaches the packed UI kit to it.
+`ui/package.json` and `ui/src/index.ts` (CI checks they match), add it to `CHANGELOG.md`, and
+merge. Then **Actions → Release → Run workflow**, on `main`, with the version (e.g. `0.1.0`). It
+runs the checks, packs the UI kit, and creates the release and its tag with the kit attached.
+
+Pushing a `vX.Y.Z` tag, or publishing a release on GitHub, starts the same workflow.
 
 Design: StudioHub-Functional-Design.md (in studio_hub/docs) §3 and §16.
