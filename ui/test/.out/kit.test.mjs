@@ -927,7 +927,7 @@ function LockedField({ lock, children }) {
 }
 
 // src/index.ts
-var VERSION = "0.1.0";
+var VERSION = "0.2.0";
 
 // test/kit.test.tsx
 test("inSection: home only matches itself; sections match their sub-pages", () => {
@@ -985,4 +985,4 @@ test("empty states carry their next step; notices their action; status has a wor
   assert.match(q(/* @__PURE__ */ a4(Notice, { tone: "error", action: /* @__PURE__ */ a4(Button, { children: "Try again" }), children: "Couldn't save." })), /role="alert"/);
   assert.match(q(/* @__PURE__ */ a4(StatusDot, { status: "down", label: "Not responding" })), /Not responding/);
 });
-test("version", () => assert.equal(VERSION, "0.1.0"));
+test("version", () => assert.equal(VERSION, "0.2.0"));
