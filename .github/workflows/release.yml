@@ -1,11 +1,11 @@
-# On a tag like v0.1.0: check the versions match the tag, then make a GitHub release with the
-# packed UI kit attached. Apps install the kit from that release's address and the Python
+# When a GitHub release like v0.1.0 is published (which also creates its tag): check the
+# versions match the tag, then attach the packed UI kit to the release. Apps install the kit from that release's address and the Python
 # packages straight from the tag, so no registry or token is needed (design §16, decision 7).
 name: Release
 
 on:
-  push:
-    tags: ["v*.*.*"]
+  release:
+    types: [published]
 
 permissions:
   contents: write
@@ -31,17 +31,7 @@ jobs:
           npm run typecheck
           npm test
           npm pack
-      - name: Create the release
+      - name: Attach the UI kit to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          tag=$GITHUB_REF_NAME
-          ver=${tag#v}
-          gh release create "$tag" "ui/studioapps-ui-$ver.tgz" --title "studioapps-common $ver" --notes-file - <<NOTES
-          Install in an app:
-
-          - Python: \`studioapps-common @ git+https://github.com/studioappsorg/studioapps-common@$tag#subdirectory=python\`
-          - UI kit (package.json): \`"@studioapps/ui": "https://github.com/studioappsorg/studioapps-common/releases/download/$tag/studioapps-ui-$ver.tgz"\`
-
-          Changes: see CHANGELOG.md.
-          NOTES
+        run: gh release upload "$GITHUB_REF_NAME" "ui/studioapps-ui-${GITHUB_REF_NAME#v}.tgz" --clobber
