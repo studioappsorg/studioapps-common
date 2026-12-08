@@ -40,7 +40,8 @@ startTheme();
 ```
 
 Copy `node_modules/@studioapps/ui/src/ui.css` beside the app's own styles (the build script can
-do it) and load it first. Then set the app's accent after it:
+do it) and load it first. For the window that doesn't scroll, tabs, pages of lists and
+pop-up boxes, load `app.css` after it (its first lines say how). Then set the app's accent:
 
 ```css
 :root { --ui-accent: #2f7a68; --ui-accent-hover: #256556; --ui-accent-soft: #e2ece2; --ui-accent-text: #236152; --ui-focus: #3f9a8433; }

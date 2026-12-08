@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0 — 8 Dec 2026
+
+An app, not a web site: what StudioHub 0.9 does, for every app.
+
+- **`app.css`** (load after `ui.css`): with `class="shell shell--app"` the window doesn't scroll on a
+  computer, and every panel in the middle is the same width. Adding the file changes nothing by itself.
+- **`Tabs`:** a screen's parts, each with its own address, keeping half-typed forms.
+- **`Pages`** and **`ServerPages`:** as many rows as fit the window, with back, next and jump to a page.
+- **`Modal`** and **`Steps`:** a box over the page, and doing something a step at a time.
+- **`AppIcon`** and **`Tip`:** each app's icon, and words that show when pointed at.
+- `.opposite`: words beside a button go to the other end of its row.
+
+Nothing changed in the Python packages.
+
 ## 0.2.1 — 5 Dec 2026
 
 For StudioHub iteration F2: Ledger's invoices go through the hub with their PDF.

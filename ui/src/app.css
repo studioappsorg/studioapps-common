@@ -1,0 +1,113 @@
+/*
+ * An app, not a web site. Load after ui.css (or an app's own copy of those styles), before the
+ * app's. Everything here is named ui-…, or needs class="shell shell--app", so adding the file
+ * changes nothing by itself.
+ *
+ *   <div class="shell shell--app">  the toolbar, then a <Workspace> (or class="workspace") holding
+ *     <main class="content"><div class="content__page">  one screen: a heading, then usually <Tabs>
+ */
+
+/* ---- The window never scrolls on a computer ---------------------------------
+   The toolbar, side panels, a screen's heading and its tabs stay put; only what's inside a tab
+   does, and <Pages> keeps lists short enough that it needn't. Every panel in the middle is the
+   same width on every screen. On phones the page scrolls as usual. */
+
+.shell--app [hidden] { display: none !important; }
+.shell--app .content { max-width: none; }
+.shell--app .content__page { max-width: 1100px; margin: 0 auto; }
+@media (min-width: 761px) {
+  .shell--app { height: calc(100dvh - var(--studiohub-bar, 0px)); min-height: 0; overflow: hidden; }
+  .shell--app > * { flex: none; }
+  .shell--app > .workspace { flex: 1; min-height: 0; }
+  .shell--app .workspace > .content { width: 100%; min-width: 0; min-height: 0; height: 100%; margin: 0; padding: 14px 24px; overflow-y: auto; scrollbar-gutter: stable; }
+  .shell--app .content__page:has(> .ui-tabpage) { max-width: 1115px; /* 15px for the scrollbar inside */ display: flex; flex-direction: column; height: 100%; }
+  .shell--app .content:has(> .content__page > .ui-tabpage) { padding-bottom: 0; overflow: hidden; scrollbar-gutter: auto; }
+  .shell--app .content__page:has(> .ui-tabpage) > * { flex: none; }
+  .shell--app .content__page > .ui-tabpage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .shell--app .ui-tabpage > .ui-tabs { flex: none; }
+  .shell--app .content__page > .ui-tabpage > .ui-tabpage__page { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; margin: 0 -24px; padding: 0 24px 14px; }
+  /* Closer together, so more fits. */
+  .shell--app .page-header { margin-bottom: 10px; align-items: center; }
+  .shell--app .page-header h1 { font-size: 21px; margin-bottom: 0; }
+  .shell--app .content .card { padding: 14px 18px; }
+  .shell--app .content .card + .card { margin-top: 12px; }
+  .shell--app .content .card__title { margin-bottom: 8px; }
+  .shell--app .content .form { gap: 10px; }
+  .shell--app .content .form-grid { gap: 10px 14px; }
+  .shell--app .content .field { gap: 3px; }
+  .shell--app .content .field input:not([type="color"]), .shell--app .content .field select { padding-top: 7px; padding-bottom: 7px; }
+  .shell--app .content .field textarea { min-height: 64px; padding: 8px 12px; }
+  .shell--app .content .table th, .shell--app .content .table td { padding-top: 8px; padding-bottom: 8px; }
+}
+@media (min-width: 1400px) {
+  .shell--app > .workspace { align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+  .shell--app > .workspace > :is(.side-panel, .splitter, .splitter-gap) { position: relative; top: 0; height: 100%; min-height: 0; }
+}
+
+/* ---- Tabs ------------------------------------------------------------------- */
+.ui-tabs { display: flex; flex-wrap: wrap; margin-bottom: 12px; border-bottom: 1px solid var(--ui-border); }
+.ui-tab { flex: none; margin-bottom: -1px; padding: 7px 8px; border-bottom: 2px solid transparent; color: var(--ui-muted); font-size: 13.5px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.ui-tab:hover { color: var(--ui-text); }
+.ui-tab:focus-visible { outline: 3px solid var(--ui-focus); outline-offset: -3px; border-radius: 6px; }
+.ui-tab.is-active { color: var(--ui-accent-text); border-bottom-color: var(--ui-accent); }
+.ui-tabpage__page[hidden] { display: none; }
+@media (max-width: 760px) {
+  .ui-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .ui-tabpage, .ui-tabpage__page { min-width: 0; max-width: 100%; }
+  .ui-tabpage__page { overflow-x: auto; }
+}
+
+/* ---- Pages of a long list --------------------------------------------------- */
+.ui-pager { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 13px; color: var(--ui-label); }
+.ui-pager .btn { padding: 5px 12px; font-size: 13px; }
+.ui-pager select { padding: 4px 6px; border: 1px solid var(--ui-input-border); border-radius: 7px; background: var(--ui-surface); color: var(--ui-text); font: inherit; }
+.ui-pager__total { margin-left: auto; color: var(--ui-muted); }
+
+/* ---- A box over the page ---------------------------------------------------- */
+.ui-modal {
+  width: min(760px, 94vw); max-width: none; max-height: min(760px, 92dvh); margin: auto; padding: 0; border: 0; border-radius: 14px; overflow: hidden;
+  background: var(--ui-surface); color: var(--ui-text); box-shadow: 0 20px 60px rgba(15, 23, 42, .35);
+}
+.ui-modal[open] { display: flex; flex-direction: column; }
+.ui-modal::backdrop { background: rgba(15, 23, 42, .45); }
+.ui-modal__head { flex: none; display: flex; justify-content: space-between; gap: 16px; padding: 18px 22px 12px; }
+.ui-modal__head h2 { margin: 0; font-size: 19px; }
+.ui-modal__intro { margin: 4px 0 0; font-size: 13px; color: var(--ui-muted); }
+.ui-modal__close { flex: none; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--ui-muted); font-size: 22px; line-height: 1; cursor: pointer; }
+.ui-modal__close:hover { background: var(--ui-surface-hover); color: var(--ui-text); }
+.ui-modal__close:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ui-focus); }
+.ui-modal__form { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0; }
+.ui-modal__body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 22px 20px; }
+.ui-modal__foot { flex: none; display: flex; justify-content: space-between; gap: 12px; padding: 12px 22px; border-top: 1px solid var(--ui-border); }
+.ui-steps { flex: none; display: flex; gap: 4px; margin-bottom: 8px; padding: 0 18px 8px; overflow-x: auto; border-bottom: 1px solid var(--ui-border); }
+.ui-step { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 5px 9px; border: 0; border-radius: 8px; background: none; color: var(--ui-muted); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.ui-step:hover:not(:disabled) { background: var(--ui-surface-hover); }
+.ui-step:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ui-accent); }
+.ui-step:disabled { opacity: .5; cursor: default; }
+.ui-step__number { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ui-surface-hover); font-size: 12px; }
+.ui-step.is-active { color: var(--ui-accent-text); }
+.ui-step.is-active .ui-step__number { background: var(--ui-accent); color: var(--ui-on-accent, #fff); }
+
+/* ---- App icons, and the words that show when you point at one --------------- */
+.ui-icon {
+  flex: none; display: inline-grid; place-items: center; overflow: hidden; width: 34px; height: 34px; border-radius: 9px;
+  background: var(--ui-accent); color: var(--ui-on-accent, #fff); font-weight: 800; font-size: 15px;
+}
+.ui-icon svg { width: 66%; height: 66%; }
+.ui-icon img { width: 100%; height: 100%; object-fit: cover; }
+.ui-icon--small { width: 24px; height: 24px; border-radius: 6px; font-size: 12px; }
+.ui-icon--small svg { width: 72%; height: 72%; }
+.ui-icon--large { width: 44px; height: 44px; border-radius: 11px; font-size: 19px; }
+.ui-tip { position: relative; display: inline-flex; border-radius: 9px; }
+.ui-tip:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ui-focus); }
+.ui-tip::after {
+  content: attr(data-tip); position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; display: none; width: max-content; max-width: 260px;
+  padding: 6px 10px; border-radius: 7px; background: var(--ui-text); color: var(--ui-surface); font-size: 13px; font-weight: 500; line-height: 1.35;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, .25); pointer-events: none;
+}
+.ui-tip:hover::after, .ui-tip:focus-visible::after { display: block; }
+
+/* Words beside a button go to the other end of its row, so the button stays at the edge.
+   StudioHub's look.js swaps the ends for people who have their buttons on the right. */
+.opposite { margin-left: auto; text-align: right; }
+:is(.actions, .row-actions--left):has(> .opposite) { display: flex; align-items: center; }

@@ -1,7 +1,7 @@
 /**
  * @studioapps/ui: the shared look and building blocks of every Studio app and StudioHub.
  * Import the styles once with `import '@studioapps/ui/ui.css'` (or link the copied file), then
- * call `configureUi` at start-up. Design: StudioHub-Functional-Design.md §3.
+ * call `configureUi` at start-up. `app.css` adds the window that doesn't scroll, tabs, pages and boxes. Design: StudioHub-Functional-Design.md §3.
  */
 
 export { configureUi, type UiConfig } from './config';
@@ -20,5 +20,9 @@ export {
 } from './primitives';
 export { SettingsGate, DisabledSettings, LockedField, settingsItem, settingsReason, type Lock } from './gates';
 export { ConfirmDangerous } from './confirm';
+export { Tabs, tabAt, type Tab } from './tabs';
+export { Modal, Steps } from './modal';
+export { Pager, Pages, ServerPages } from './paging';
+export { AppIcon, Tip } from './icons';
 
-export const VERSION = '0.2.1';
+export const VERSION = '0.3.0';
