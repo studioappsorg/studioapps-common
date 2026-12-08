@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { render } from 'preact-render-to-string';
 import {
   clampWidth, CONTENT_MIN, EmptyState, inSection, LockedField, Notice, PANEL_LIMITS, SettingsGate, settingsItem,
-  settingsReason, StatusDot, Toolbar, Button, VERSION,
+  settingsReason, StatusDot, Toolbar, Button, VERSION, configureUi, Pager, Steps, tabAt, Tabs, AppIcon,
 } from '../src/index';
 
 test('inSection: home only matches itself; sections match their sub-pages', () => {
@@ -62,4 +62,32 @@ test('empty states carry their next step; notices their action; status has a wor
   assert.match(render(<StatusDot status="down" label="Not responding" />), /Not responding/);
 });
 
-test('version', () => assert.equal(VERSION, '0.2.1'));
+test('tabs: the address picks the tab, links carry the base path, and only an opened tab is drawn', () => {
+  const hrefs = ['/settings', '/settings/email', '/people/1?tab=apps'];
+  assert.equal(tabAt(hrefs, '/settings/email'), '/settings/email');
+  assert.equal(tabAt(hrefs, '/settings/email?saved=1'), '/settings/email');
+  assert.equal(tabAt(hrefs, '/people/1?tab=apps'), '/people/1?tab=apps');
+  assert.equal(tabAt(hrefs, '/elsewhere'), '/settings');
+  configureUi({ basePath: '/ledger' });
+  const html = render(<Tabs label="Settings" address="/settings/email" tabs={[['/settings', 'Business', () => <p>one</p>], ['/settings/email', 'Email', () => <p>two</p>]]} />);
+  configureUi({ basePath: '' });
+  assert.match(html, /href="\/ledger\/settings\/email"[^>]*aria-current="page"/);
+  assert.match(html, /two/);
+  assert.doesNotMatch(html, /one/);
+});
+
+test('pager: nothing for one page; back and next stop at the ends', () => {
+  const at = (page: number, pages: number) => render(<Pager page={page} pages={pages} total={30} onPage={() => undefined} />);
+  assert.equal(at(0, 1), '');
+  assert.match(at(0, 3), /disabled[^>]*>‹ Back/);
+  assert.match(at(2, 3), /disabled[^>]*>Next ›/);
+  assert.match(at(1, 3), /30 in all/);
+});
+
+test('steps not reached yet cannot be opened; an unknown app shows its letter', () => {
+  assert.equal(render(<Steps label="Parts" steps={['When', 'Then', 'Finish']} at={0} reached={0} onStep={() => undefined} />).match(/disabled/g)?.length, 2);
+  assert.match(render(<AppIcon slug="ledger" name="Ledger" />), /<svg/);
+  assert.match(render(<AppIcon slug="other" name="other" />), />O</);
+});
+
+test('version', () => assert.equal(VERSION, '0.3.0'));
