@@ -6,7 +6,7 @@ and look the same. MIT licensed.
 | Folder | Package | What's in it |
 | --- | --- | --- |
 | `ui/` | `@studioapps/ui` | The toolbar, side panels, settings locks, form parts and the linen/navy theme |
-| `python/` | `studioapps-common` | `studioapps.settings`, `.mail`, `.auth`, `.customers` (filled in from 0.2.0) |
+| `python/` | `studioapps-common` | `studioapps.settings`, `.mail`, `.hub`, `.common` (database, ids, errors), `.auth`, `.customers` |
 
 ## Using it in an app
 

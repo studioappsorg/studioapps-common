@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0 — 9 Dec 2026
+
+What every app had its own copy of, once, with tests of its own. Nothing changed in the UI kit.
+
+- **`studioapps.hub`:** running behind StudioHub: `GatewayOnly` (who's let in), `HubKeys` (checking
+  the hub's signed calls), `report_started` and `get_json`. A malformed token is always a 401; in the
+  apps' copies some were a 500.
+- **`studioapps.common.db`:** SQLite connections, transactions and migrations. A migration can
+  rebuild a table without losing the rows that point to it, which only Contact's and Members'
+  copies could.
+- **`studioapps.common.ids`:** ids always in the order they were made, even in the same millisecond.
+- **`studioapps.common.problems`:** errors as problem details.
+- FastAPI and cryptography are now needed; every app and StudioHub has them already.
+
 ## 0.3.0 — 8 Dec 2026
 
 An app, not a web site: what StudioHub 0.9 does, for every app.
