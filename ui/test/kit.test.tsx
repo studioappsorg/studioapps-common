@@ -90,4 +90,4 @@ test('steps not reached yet cannot be opened; an unknown app shows its letter', 
   assert.match(render(<AppIcon slug="other" name="other" />), />O</);
 });
 
-test('version', () => assert.equal(VERSION, '0.3.0'));
+test('version', () => assert.equal(VERSION, '0.4.0'));
