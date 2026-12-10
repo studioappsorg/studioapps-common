@@ -12,4 +12,4 @@ The pieces live beside this module in the `studioapps` namespace:
 Each app pins one release, so standalone apps and the hub run the same code.
 """
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"
