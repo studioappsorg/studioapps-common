@@ -25,4 +25,4 @@ export { Modal, Steps } from './modal';
 export { Pager, Pages, ServerPages } from './paging';
 export { AppIcon, Tip } from './icons';
 
-export const VERSION = '0.4.0';
+export const VERSION = '0.4.1';
