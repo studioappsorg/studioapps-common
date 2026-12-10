@@ -11,7 +11,7 @@ def test_modules_import(name: str) -> None:
 
 
 def test_version() -> None:
-    assert studioapps.common.__version__ == "0.4.0"
+    assert studioapps.common.__version__ == "0.4.1"
 
 
 def test_studioapps_is_a_namespace() -> None:

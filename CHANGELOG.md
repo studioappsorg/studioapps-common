@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1 — 10 Dec 2026
+
+- **Lists in popups fill the popup.** `Pages` and `ServerPages` inside a `<dialog>` showed only 3
+  rows; they now show as many as fit the popup at its tallest, measured from the real rows, with
+  page buttons only when they're needed. Nothing in the popup scrolls, even when a message appears
+  above the list or a card's bottom margin pokes out.
+
 ## 0.4.0 — 9 Dec 2026
 
 What every app had its own copy of, once, with tests of its own. Nothing changed in the UI kit.
