@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0 — 16 Dec 2026
+
+For StudioHub iteration F10: one customer sign-in.
+
+- **`studioapps.customers`:** customer accounts kept apart from staff (their own tables and cookie,
+  `studio_customer`), in a `realm` ("" standalone; the account's id in a hub). Magic links by email
+  (which also make the account the first time, and are how a forgotten password is recovered),
+  passwords (scrypt), passkeys (with `studioapps.auth`), 30-day sessions holding only token hashes,
+  and only on-site `next` paths. `export_customers()` and `import_customers()` move customers into a
+  hub with their password hashes and passkeys, merging by email; a dry run gives the owner's summary.
+- **`studioapps.customers.pages`:** the branded sign-in page (the business's name, colour and logo),
+  plain HTML that works without JavaScript.
+
 ## 0.5.0 — 16 Dec 2026
 
 For StudioHub iteration F9: two-step sign-in and passkeys.

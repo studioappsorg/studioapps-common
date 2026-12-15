@@ -26,4 +26,4 @@ export { Pager, Pages, ServerPages } from './paging';
 export { AppIcon, Tip } from './icons';
 export { passkeysSupported, createPasskey, usePasskey } from './passkeys';
 
-export const VERSION = '0.5.0';
+export const VERSION = '0.6.0';
