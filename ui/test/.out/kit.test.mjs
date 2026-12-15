@@ -1074,7 +1074,7 @@ function AppIcon({ slug, name, icon, size = "normal" }) {
 }
 
 // src/index.ts
-var VERSION = "0.5.0";
+var VERSION = "0.6.0";
 
 // test/kit.test.tsx
 test("inSection: home only matches itself; sections match their sub-pages", () => {
@@ -1157,4 +1157,4 @@ test("steps not reached yet cannot be opened; an unknown app shows its letter", 
   assert.match(q(/* @__PURE__ */ a4(AppIcon, { slug: "ledger", name: "Ledger" })), /<svg/);
   assert.match(q(/* @__PURE__ */ a4(AppIcon, { slug: "other", name: "other" })), />O</);
 });
-test("version", () => assert.equal(VERSION, "0.5.0"));
+test("version", () => assert.equal(VERSION, "0.6.0"));
