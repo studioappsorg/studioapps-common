@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0 — 16 Dec 2026
+
+For StudioHub iteration F9: two-step sign-in and passkeys.
+
+- **`studioapps.auth`** (Python):
+  - `totp`: authenticator-app secrets, the `otpauth://` address and its QR code as SVG, and checking
+    a 6-digit code (a step either side) that refuses a code already used.
+  - `recovery`: 10 one-use codes, shown once, kept as hashes, matched however they're typed.
+  - `passkeys`: WebAuthn registration and sign-in options and checks, wrapping the `webauthn` package,
+    with errors in words.
+  - QR codes and passkeys need the new `auth` extra: `studioapps-common[auth]` (segno, webauthn).
+- **@studioapps/ui:** `passkeysSupported()`, `createPasskey()` and `usePasskey()` turn the server's
+  WebAuthn options into a call to the device and its answer back into JSON, in browsers with or
+  without the built-in JSON helpers.
+
 ## 0.4.1 — 10 Dec 2026
 
 - **Lists in popups fill the popup.** `Pages` and `ServerPages` inside a `<dialog>` showed only 3
