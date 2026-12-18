@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0 — 18 Dec 2026
+
+- **`ToolRail`**: a toolbar down the right-hand side, in place of the right panel, with one large
+  button for each part of an app (an icon, its name, an optional count), the current one
+  highlighted. Pass it as `<Workspace rail={…}>`: it shows at every width on a computer, beside
+  the page (the left panel still comes and goes as before), and on a phone it's a bar along the
+  bottom. First used by Inbox for Mail, Calendar and Files.
+
 ## 0.7.0 — 18 Dec 2026
 
 Fit to screen, as in AstrologyStudio: every app sizes itself to the screen it's on.

@@ -144,11 +144,14 @@ function Drawer({ side, content }: { side: Side; content: PanelContent }) {
  * The page with a panel on each side. `children` is the page itself (usually <main class="content">).
  * Leave out `right` for screens that have nothing to say there.
  */
-export function Workspace({ left, right, children }: {
+export function Workspace({ left, right, rail, children }: {
   left: PanelContent;
   right?: PanelContent;
+  /** A <ToolRail> in place of the right-hand panel: always showing, at every width. */
+  rail?: ComponentChildren;
   children: ComponentChildren;
 }) {
+  if (rail) right = undefined;
   const wide = useWide();
   const box = useRef<HTMLDivElement>(null);
   const { widths, resize } = usePanelWidths(box);
@@ -167,8 +170,9 @@ export function Workspace({ left, right, children }: {
   if (!wide) {
     const drawer = panels.drawer === 'left' ? left : panels.drawer === 'right' ? right : undefined;
     return (
-      <div class="workspace workspace--narrow" ref={box}>
+      <div class={`workspace workspace--narrow${rail ? ' workspace--rail' : ''}`} ref={box}>
         {children}
+        {rail}
         {drawer && panels.drawer && <Drawer side={panels.drawer} content={drawer} />}
       </div>
     );
@@ -176,7 +180,7 @@ export function Workspace({ left, right, children }: {
   const leftWidth = leftOpen ? `${widths.left}px` : '40px';
   const rightWidth = right ? (rightOpen ? `${widths.right}px` : '40px') : '0px';
   return (
-    <div class={`workspace${right ? '' : ' workspace--no-right'}`} ref={box} style={`--left: ${leftWidth}; --right: ${rightWidth}`}>
+    <div class={`workspace${right ? '' : ' workspace--no-right'}${rail ? ' workspace--rail' : ''}`} ref={box} style={`--left: ${leftWidth}; --right: ${rightWidth}`}>
       <SidePanel side="left" title={left.title} open={leftOpen} onToggle={() => setLeftOpen(!leftOpen)}>
         {left.body}
       </SidePanel>
@@ -192,6 +196,7 @@ export function Workspace({ left, right, children }: {
           {right.body}
         </SidePanel>
       )}
+      {rail}
     </div>
   );
 }
