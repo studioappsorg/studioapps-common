@@ -4,6 +4,7 @@
  * Widths are remembered per app.
  */
 
+import { toCss } from './fit';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { getPref, setPref } from './prefs';
 
@@ -71,7 +72,7 @@ export function Splitter({ side, width, onResize, label }: {
     setReadout((r) => ({ y: y ?? r.y, visible: true }));
     hide.current = setTimeout(() => setReadout((r) => ({ ...r, visible: false })), 900);
   };
-  const yIn = (e: MouseEvent) => e.clientY - (e.currentTarget as HTMLElement).getBoundingClientRect().top;
+  const yIn = (e: MouseEvent) => toCss(e.clientY - (e.currentTarget as HTMLElement).getBoundingClientRect().top);
   const [min, max] = PANEL_LIMITS[side];
   // Dragging right widens the left panel but narrows the right one.
   const direction = side === 'left' ? 1 : -1;
@@ -107,7 +108,7 @@ export function Splitter({ side, width, onResize, label }: {
       }}
       onPointerMove={(e) => {
         if (!drag.current) return;
-        onResize(drag.current.width + direction * (e.clientX - drag.current.x));
+        onResize(drag.current.width + direction * toCss(e.clientX - drag.current.x));
         setReadout({ y: yIn(e), visible: true });
       }}
       onPointerUp={end}
@@ -129,7 +130,7 @@ export function Splitter({ side, width, onResize, label }: {
         if (next === undefined) return;
         e.preventDefault();
         onResize(next);
-        const middle = (e.currentTarget as HTMLElement).getBoundingClientRect().height / 2;
+        const middle = (e.currentTarget as HTMLElement).offsetHeight / 2;
         flash(readout.visible ? undefined : middle);
       }}
     >

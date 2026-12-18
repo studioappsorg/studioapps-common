@@ -24,6 +24,10 @@ export { Tabs, tabAt, type Tab } from './tabs';
 export { Modal, Steps } from './modal';
 export { Pager, Pages, ServerPages } from './paging';
 export { AppIcon, Tip } from './icons';
+export {
+  startFit, refit, zoom, toCss, screenScale, zoomFor, textSize, setTextSize, useTextSize, useZoom,
+  TEXT_SIZES, DESIGN, ZOOM_MIN, ZOOM_MAX, PHONE, type TextSize,
+} from './fit';
 export { passkeysSupported, createPasskey, usePasskey } from './passkeys';
 
-export const VERSION = '0.6.0';
+export const VERSION = '0.7.0';
