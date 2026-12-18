@@ -21,6 +21,7 @@ export {
 export { SettingsGate, DisabledSettings, LockedField, settingsItem, settingsReason, type Lock } from './gates';
 export { ConfirmDangerous } from './confirm';
 export { Tabs, tabAt, type Tab } from './tabs';
+export { ToolRail, type RailItem } from './rail';
 export { Modal, Steps } from './modal';
 export { Pager, Pages, ServerPages } from './paging';
 export { AppIcon, Tip } from './icons';
@@ -30,4 +31,4 @@ export {
 } from './fit';
 export { passkeysSupported, createPasskey, usePasskey } from './passkeys';
 
-export const VERSION = '0.7.0';
+export const VERSION = '0.8.0';

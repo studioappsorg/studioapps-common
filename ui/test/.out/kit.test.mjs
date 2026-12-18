@@ -270,6 +270,19 @@ var init_preact = __esm({
   }
 });
 
+// src/config.ts
+function configureUi(options) {
+  Object.assign(config, options);
+  config.basePath = config.basePath.replace(/\/+$/, "");
+}
+var config;
+var init_config = __esm({
+  "src/config.ts"() {
+    "use strict";
+    config = { navigate: null, prefsPrefix: "studio_pref_", basePath: "" };
+  }
+});
+
 // node_modules/preact/hooks/dist/hooks.mjs
 function m3(n2) {
   var u4 = t2++;
@@ -302,6 +315,10 @@ function y3(n2, t3) {
   var u4 = m3(3);
   !e2.__s && C3(u4.__H, t3) && (u4.__P = true, u4.__ = n2, u4.u = t3, r2.__H.__h.push(u4));
 }
+function d3(n2, t3) {
+  var u4 = m3(4);
+  !e2.__s && C3(u4.__H, t3) && (u4.__P = false, u4.__ = n2, u4.u = t3, r2.__h.push(u4));
+}
 function _3(n2) {
   return i3 = 5, A2(function() {
     return { current: n2 };
@@ -310,6 +327,18 @@ function _3(n2) {
 function A2(n2, t3) {
   var r3 = m3(7);
   return C3(r3.__H, t3) && (r3.__ = n2(), r3.__H = t3), r3.__;
+}
+function F3(n2, t3) {
+  return i3 = 8, A2(function() {
+    return n2;
+  }, t3);
+}
+function j3() {
+  for (var n2 = m3(11), t3 = r2.__v; !n2.__; ) {
+    var u4 = t3.__c || t3, o5 = u4.__m || !t3.__ && (u4.__m = ["P0", 0]);
+    o5 && (n2.__ = o5[0] + "-" + o5[1]++), t3 = t3.__;
+  }
+  return n2.__;
 }
 function x3(n2) {
   for (var t3, r3 = [], u4 = function() {
@@ -417,6 +446,309 @@ var init_hooks = __esm({
   }
 });
 
+// src/prefs.ts
+function prefsChannel() {
+  if (channel === void 0) {
+    channel = typeof BroadcastChannel === "function" ? new BroadcastChannel(`${config.prefsPrefix}prefs`) : null;
+  }
+  return channel;
+}
+function readCookie(key) {
+  if (typeof document === "undefined") return null;
+  const name = config.prefsPrefix + key + "=";
+  for (const part of document.cookie.split(";")) {
+    const item = part.trim();
+    if (item.startsWith(name)) {
+      try {
+        return decodeURIComponent(item.slice(name.length));
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+function writeCookie(key, raw) {
+  if (typeof document === "undefined") return;
+  try {
+    const secure = location.protocol === "https:" ? "; Secure" : "";
+    const path = config.basePath || "/";
+    document.cookie = `${config.prefsPrefix}${key}=${encodeURIComponent(raw)}; Path=${path}; Max-Age=${MAX_AGE}; SameSite=Lax${secure}`;
+  } catch {
+  }
+}
+function readRaw(key) {
+  return memory.get(key) ?? readCookie(key);
+}
+function getPref(key, fallback, valid) {
+  const raw = readRaw(key);
+  if (raw === null) return fallback;
+  try {
+    const value = JSON.parse(raw);
+    return valid(value) ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+function hasPref(key) {
+  return readRaw(key) !== null;
+}
+function setPref(key, value) {
+  const raw = JSON.stringify(value);
+  memory.set(key, raw);
+  writeCookie(key, raw);
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(CHANGED, { detail: key }));
+  prefsChannel()?.postMessage(key);
+}
+function usePref(key, fallback, valid) {
+  const [value, setValue] = s3(() => getPref(key, fallback, valid));
+  y3(() => {
+    const reload = () => setValue(getPref(key, fallback, valid));
+    const sameTab = (e3) => e3.detail === key && reload();
+    const otherTab = (e3) => {
+      if (e3.data !== key) return;
+      memory.delete(key);
+      reload();
+    };
+    window.addEventListener(CHANGED, sameTab);
+    prefsChannel()?.addEventListener("message", otherTab);
+    return () => {
+      window.removeEventListener(CHANGED, sameTab);
+      prefsChannel()?.removeEventListener("message", otherTab);
+    };
+  }, [key]);
+  return [value, (next) => {
+    setValue(next);
+    setPref(key, next);
+  }];
+}
+var MAX_AGE, CHANGED, channel, memory, oneOf, isBoolean, isString;
+var init_prefs = __esm({
+  "src/prefs.ts"() {
+    "use strict";
+    init_hooks();
+    init_config();
+    MAX_AGE = 60 * 60 * 24 * 365;
+    CHANGED = "studioapps:pref-changed";
+    memory = /* @__PURE__ */ new Map();
+    oneOf = (...options) => (value) => typeof value === "string" && options.includes(value);
+    isBoolean = (value) => typeof value === "boolean";
+    isString = (value) => typeof value === "string";
+  }
+});
+
+// src/theme.ts
+function saved() {
+  if (typeof document === "undefined") return null;
+  const match = /(?:^|;\s*)studio_theme=([^;]*)/.exec(document.cookie);
+  const value = match ? decodeURIComponent(match[1]) : null;
+  return value === "light" || value === "dark" ? value : null;
+}
+function currentTheme() {
+  return saved() ?? system();
+}
+function startTheme() {
+  document.documentElement.dataset.theme = currentTheme();
+  query().addEventListener("change", () => {
+    if (!saved()) document.documentElement.dataset.theme = system();
+  });
+}
+function useTheme() {
+  const [theme, setTheme] = s3(currentTheme);
+  const choose = (next) => {
+    const secure = location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${COOKIE}=${next}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+    document.documentElement.dataset.theme = next;
+    setTheme(next);
+  };
+  return [theme, choose];
+}
+var COOKIE, query, system, themeBootScript;
+var init_theme = __esm({
+  "src/theme.ts"() {
+    "use strict";
+    init_hooks();
+    COOKIE = "studio_theme";
+    query = () => matchMedia("(prefers-color-scheme: dark)");
+    system = () => typeof matchMedia === "function" && query().matches ? "dark" : "light";
+    themeBootScript = "try{var m=/(?:^|;\\s*)studio_theme=([^;]*)/.exec(document.cookie),t=m&&decodeURIComponent(m[1]);if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}";
+  }
+});
+
+// node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs
+function a4(t3, e3, n2, u4, a5, i4) {
+  e3 || (e3 = {});
+  var c4, l4, p4 = e3;
+  if ("ref" in p4 && "function" != typeof t3) for (l4 in p4 = {}, e3) "ref" == l4 ? c4 = e3[l4] : p4[l4] = e3[l4];
+  var s4 = { type: t3, props: p4, key: n2, ref: c4, __k: null, __: null, __b: 0, __e: null, __c: null, constructor: f4, __v: --o4, __i: -1, __u: 0 };
+  return (a5 || i4) && (s4.__source = a5, s4.__self = i4), n.vnode && n.vnode(s4), s4;
+}
+var f4, o4;
+var init_jsxRuntime = __esm({
+  "node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs"() {
+    init_preact();
+    init_preact();
+    f4 = /* @__PURE__ */ Symbol.for("pv");
+    o4 = 0;
+  }
+});
+
+// src/link.tsx
+function isPlainClick(event) {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
+function Link({ href, children, onNavigate, ...rest }) {
+  const onClick = (event) => {
+    onNavigate?.();
+    if (!config.navigate || !isPlainClick(event)) return;
+    event.preventDefault();
+    config.navigate(href);
+  };
+  return /* @__PURE__ */ a4("a", { href, onClick, ...rest, children });
+}
+var init_link = __esm({
+  "src/link.tsx"() {
+    "use strict";
+    init_config();
+    init_jsxRuntime();
+  }
+});
+
+// src/toolbar.tsx
+function inSection(path, href, also = []) {
+  return [href, ...also].some((h4) => h4 === "/" ? path === "/" : path === h4 || path.startsWith(`${h4}/`));
+}
+function Brand({ name, accent, href }) {
+  const mark = /* @__PURE__ */ a4($, { children: [
+    name,
+    accent && /* @__PURE__ */ a4("span", { class: "brand__accent", children: accent })
+  ] });
+  return href ? /* @__PURE__ */ a4(Link, { href, class: "brand brand--link", "aria-label": `${name}${accent ?? ""}: home`, children: mark }) : /* @__PURE__ */ a4("div", { class: "brand", children: mark });
+}
+function Count({ n: n2 }) {
+  if (!n2) return null;
+  return /* @__PURE__ */ a4("span", { class: "app-bar__count", "aria-label": `${n2} waiting`, children: n2 > 99 ? "99+" : n2 });
+}
+function DisabledItem({ label, reason, class: extra = "" }) {
+  return /* @__PURE__ */ a4("span", { class: `app-bar__link is-disabled ${extra}`, "aria-disabled": "true", tabIndex: 0, title: reason, children: [
+    label,
+    /* @__PURE__ */ a4("span", { class: "tip", role: "tooltip", children: reason })
+  ] });
+}
+function ItemLink({ item, path, menu }) {
+  if (item.disabled) {
+    return menu ? /* @__PURE__ */ a4("span", { class: "app-menu__item is-disabled", "aria-disabled": "true", role: "menuitem", title: item.disabled, children: [
+      /* @__PURE__ */ a4("span", { class: "app-menu__label", children: item.label }),
+      /* @__PURE__ */ a4("span", { class: "app-menu__hint", children: item.disabled })
+    ] }) : /* @__PURE__ */ a4(DisabledItem, { label: item.label, reason: item.disabled });
+  }
+  const current = inSection(path, item.href, item.also);
+  if (menu) {
+    return /* @__PURE__ */ a4(Link, { href: item.href, role: "menuitem", class: `app-menu__item${current ? " is-active" : ""}`, "aria-current": current ? "page" : void 0, children: [
+      /* @__PURE__ */ a4("span", { class: "app-menu__label", children: [
+        item.label,
+        /* @__PURE__ */ a4(Count, { n: item.count })
+      ] }),
+      item.hint && /* @__PURE__ */ a4("span", { class: "app-menu__hint", children: item.hint })
+    ] });
+  }
+  return /* @__PURE__ */ a4(Link, { href: item.href, class: `app-bar__link${current ? " is-active" : ""}`, "aria-current": current ? "page" : void 0, children: [
+    item.label,
+    /* @__PURE__ */ a4(Count, { n: item.count })
+  ] });
+}
+function Menu({ label, active = false, align = "left", path, children, buttonClass = "" }) {
+  const [open, setOpen] = s3(false);
+  const box = _3(null);
+  const hovered = _3(false);
+  y3(() => setOpen(false), [path]);
+  y3(() => {
+    if (!open) return;
+    const away = (e3) => {
+      if (box.current && !box.current.contains(e3.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+  return /* @__PURE__ */ a4(
+    "div",
+    {
+      class: `app-menu app-menu--${align}${open ? " is-open" : ""}`,
+      ref: box,
+      onMouseEnter: () => {
+        hovered.current = !open;
+        setOpen(true);
+      },
+      onMouseLeave: () => {
+        hovered.current = false;
+        setOpen(false);
+      },
+      onKeyDown: (e3) => {
+        if (e3.key === "Escape") setOpen(false);
+      },
+      children: [
+        /* @__PURE__ */ a4(
+          "button",
+          {
+            type: "button",
+            class: `app-bar__link app-bar__button app-menu__button${active ? " is-active" : ""} ${buttonClass}`,
+            "aria-haspopup": "menu",
+            "aria-expanded": open,
+            onClick: () => {
+              if (hovered.current) hovered.current = false;
+              else setOpen(!open);
+            },
+            children: [
+              label,
+              " ",
+              /* @__PURE__ */ a4("span", { class: "app-menu__caret", "aria-hidden": "true", children: "\u25BE" })
+            ]
+          }
+        ),
+        open && /* @__PURE__ */ a4("div", { class: "app-menu__list", role: "menu", onClick: () => setOpen(false), children })
+      ]
+    }
+  );
+}
+function MenuAction({ label, hint, onClick }) {
+  return /* @__PURE__ */ a4("button", { type: "button", role: "menuitem", class: "app-menu__item app-menu__action", onClick, children: [
+    /* @__PURE__ */ a4("span", { class: "app-menu__label", children: label }),
+    hint && /* @__PURE__ */ a4("span", { class: "app-menu__hint", children: hint })
+  ] });
+}
+function MenuLink({ href, label, hint }) {
+  return /* @__PURE__ */ a4(Link, { href, role: "menuitem", class: "app-menu__item", children: [
+    /* @__PURE__ */ a4("span", { class: "app-menu__label", children: label }),
+    hint && /* @__PURE__ */ a4("span", { class: "app-menu__hint", children: hint })
+  ] });
+}
+function Toolbar({ brand, items, path, end, label = "Main" }) {
+  return /* @__PURE__ */ a4("header", { class: "app-bar", children: [
+    brand,
+    /* @__PURE__ */ a4("nav", { "aria-label": label, class: "app-bar__nav", children: items.map(
+      (item) => "menu" in item ? /* @__PURE__ */ a4(
+        Menu,
+        {
+          label: item.label,
+          path,
+          active: item.menu.some((m4) => !m4.disabled && inSection(path, m4.href, m4.also)),
+          children: item.menu.map((m4) => /* @__PURE__ */ a4(ItemLink, { item: m4, path, menu: true }, m4.href))
+        },
+        item.label
+      ) : /* @__PURE__ */ a4(ItemLink, { item, path }, item.href)
+    ) }),
+    end && /* @__PURE__ */ a4("div", { class: "app-bar__end", children: end })
+  ] });
+}
+var init_toolbar = __esm({
+  "src/toolbar.tsx"() {
+    "use strict";
+    init_hooks();
+    init_link();
+    init_jsxRuntime();
+  }
+});
+
 // src/fit.ts
 var fit_exports = {};
 __export(fit_exports, {
@@ -473,7 +805,7 @@ function apply() {
     root.setProperty("--ui-vh", `${innerHeight / z4 / 100}px`);
     root.setProperty("--ui-vw", `${document.documentElement.clientWidth / z4 / 100}px`);
   }
-  dispatchEvent(new CustomEvent(CHANGED, { detail: z4 }));
+  dispatchEvent(new CustomEvent(CHANGED2, { detail: z4 }));
 }
 function startFit(options = {}) {
   if (typeof window === "undefined" || started) return;
@@ -493,8 +825,8 @@ function startFit(options = {}) {
     apply();
   });
   if (typeof BroadcastChannel === "function") {
-    channel = new BroadcastChannel(COOKIE);
-    channel.addEventListener("message", apply);
+    channel2 = new BroadcastChannel(COOKIE2);
+    channel2.addEventListener("message", apply);
   }
 }
 function refit() {
@@ -502,16 +834,16 @@ function refit() {
 }
 function setTextSize(size) {
   const secure = location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = size ? `${COOKIE}=${size}; Path=/; Max-Age=31536000; SameSite=Lax${secure}` : `${COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+  document.cookie = size ? `${COOKIE2}=${size}; Path=/; Max-Age=31536000; SameSite=Lax${secure}` : `${COOKIE2}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
   apply();
-  (channel ?? (typeof BroadcastChannel === "function" ? new BroadcastChannel(COOKIE) : null))?.postMessage(size);
+  (channel2 ?? (typeof BroadcastChannel === "function" ? new BroadcastChannel(COOKIE2) : null))?.postMessage(size);
 }
 function useTextSize() {
   const [size, setSize] = s3(textSize);
   y3(() => {
     const follow = () => setSize(textSize());
-    addEventListener(CHANGED, follow);
-    return () => removeEventListener(CHANGED, follow);
+    addEventListener(CHANGED2, follow);
+    return () => removeEventListener(CHANGED2, follow);
   }, []);
   return [size, (next) => {
     setTextSize(next);
@@ -522,12 +854,12 @@ function useZoom() {
   const [z4, setZ] = s3(zoom);
   y3(() => {
     const follow = () => setZ(zoom());
-    addEventListener(CHANGED, follow);
-    return () => removeEventListener(CHANGED, follow);
+    addEventListener(CHANGED2, follow);
+    return () => removeEventListener(CHANGED2, follow);
   }, []);
   return z4;
 }
-var TEXT_SIZES, DESIGN, ZOOM_MIN, ZOOM_MAX, PHONE, COOKIE, CHANGED, isSize, toCss, printing, started, when, channel;
+var TEXT_SIZES, DESIGN, ZOOM_MIN, ZOOM_MAX, PHONE, COOKIE2, CHANGED2, isSize, toCss, printing, started, when, channel2;
 var init_fit = __esm({
   "src/fit.ts"() {
     "use strict";
@@ -543,14 +875,1051 @@ var init_fit = __esm({
     ZOOM_MIN = 0.8;
     ZOOM_MAX = 1.4;
     PHONE = 760;
-    COOKIE = "studio_text_size";
-    CHANGED = "studiozoom";
+    COOKIE2 = "studio_text_size";
+    CHANGED2 = "studiozoom";
     isSize = (v4) => v4 === 0 || v4 === 90 || v4 === 100 || v4 === 115 || v4 === 130;
     toCss = (windowPx) => windowPx / screenScale();
     printing = false;
     started = false;
     when = () => true;
-    channel = null;
+    channel2 = null;
+  }
+});
+
+// src/splitter.tsx
+function clampWidth(side, value, other, total) {
+  const [min, max] = PANEL_LIMITS[side];
+  const room = total - other - CONTENT_MIN - 12;
+  return Math.round(Math.max(min, Math.min(max, room, value)));
+}
+function usePanelWidths(container) {
+  const [widths, setWidths] = s3(() => getPref(KEY, PANEL_DEFAULTS, isWidths));
+  const total = () => container.current?.clientWidth ?? window.innerWidth;
+  const resize = (side, value) => setWidths((current) => {
+    const other = side === "left" ? current.right : current.left;
+    const next = { ...current, [side]: clampWidth(side, value, other, total()) };
+    setPref(KEY, next);
+    return next;
+  });
+  y3(() => {
+    const fit = () => setWidths((current) => {
+      const left = clampWidth("left", current.left, current.right, total());
+      return { left, right: clampWidth("right", current.right, left, total()) };
+    });
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+  return { widths, resize };
+}
+function Splitter({ side, width, onResize, label }) {
+  const drag = _3(null);
+  const [active, setActive] = s3(false);
+  const [readout, setReadout] = s3({ y: 0, visible: false });
+  const hide = _3(null);
+  const flash = (y4) => {
+    if (hide.current) clearTimeout(hide.current);
+    setReadout((r3) => ({ y: y4 ?? r3.y, visible: true }));
+    hide.current = setTimeout(() => setReadout((r3) => ({ ...r3, visible: false })), 900);
+  };
+  const yIn = (e3) => toCss(e3.clientY - e3.currentTarget.getBoundingClientRect().top);
+  const [min, max] = PANEL_LIMITS[side];
+  const direction = side === "left" ? 1 : -1;
+  const end = () => {
+    if (!drag.current) return;
+    drag.current = null;
+    setActive(false);
+    document.body.classList.remove("is-resizing");
+    flash();
+  };
+  return /* @__PURE__ */ a4(
+    "div",
+    {
+      class: `splitter${active ? " is-active" : ""}`,
+      role: "separator",
+      "aria-orientation": "vertical",
+      "aria-label": label,
+      "aria-valuenow": width,
+      "aria-valuemin": min,
+      "aria-valuemax": max,
+      tabIndex: 0,
+      title: "Drag to resize. Double-click to reset.",
+      onPointerDown: (e3) => {
+        if (e3.button !== 0) return;
+        e3.preventDefault();
+        e3.currentTarget.setPointerCapture(e3.pointerId);
+        drag.current = { x: e3.clientX, width };
+        setActive(true);
+        if (hide.current) clearTimeout(hide.current);
+        setReadout({ y: yIn(e3), visible: true });
+        document.body.classList.add("is-resizing");
+      },
+      onPointerMove: (e3) => {
+        if (!drag.current) return;
+        onResize(drag.current.width + direction * toCss(e3.clientX - drag.current.x));
+        setReadout({ y: yIn(e3), visible: true });
+      },
+      onPointerUp: end,
+      onPointerCancel: end,
+      onLostPointerCapture: end,
+      onDblClick: (e3) => {
+        onResize(PANEL_DEFAULTS[side]);
+        flash(yIn(e3));
+      },
+      onKeyDown: (e3) => {
+        const step = e3.shiftKey ? 64 : 16;
+        const keys = {
+          ArrowLeft: width - direction * step,
+          ArrowRight: width + direction * step,
+          Home: min,
+          End: max
+        };
+        const next = keys[e3.key];
+        if (next === void 0) return;
+        e3.preventDefault();
+        onResize(next);
+        const middle = e3.currentTarget.offsetHeight / 2;
+        flash(readout.visible ? void 0 : middle);
+      },
+      children: readout.visible && /* @__PURE__ */ a4("span", { class: `splitter__readout splitter__readout--${side}`, style: { top: `${readout.y}px` }, "aria-hidden": "true", children: [
+        width,
+        " px",
+        width <= min ? " \xB7 min" : width >= max ? " \xB7 max" : ""
+      ] })
+    }
+  );
+}
+var PANEL_DEFAULTS, PANEL_LIMITS, CONTENT_MIN, KEY, isWidths;
+var init_splitter = __esm({
+  "src/splitter.tsx"() {
+    "use strict";
+    init_fit();
+    init_hooks();
+    init_prefs();
+    init_jsxRuntime();
+    PANEL_DEFAULTS = { left: 290, right: 320 };
+    PANEL_LIMITS = { left: [220, 520], right: [240, 560] };
+    CONTENT_MIN = 760;
+    KEY = "side-panels";
+    isWidths = (value) => typeof value === "object" && value !== null && typeof value.left === "number" && typeof value.right === "number";
+  }
+});
+
+// src/panels.tsx
+function update(next) {
+  const changed = Object.keys(next).some((k4) => state[k4] !== next[k4]);
+  if (!changed) return;
+  state = { ...state, ...next };
+  listeners.forEach((l4) => l4());
+}
+function usePanelState() {
+  const [, force] = s3(0);
+  y3(() => {
+    const l4 = () => force((n2) => n2 + 1);
+    listeners.add(l4);
+    return () => {
+      listeners.delete(l4);
+    };
+  }, []);
+  return state;
+}
+function openDrawer(side) {
+  update({ drawer: side });
+}
+function useWide() {
+  const [wide, setWide] = s3(() => typeof matchMedia === "function" && matchMedia(WIDE_QUERY).matches);
+  y3(() => {
+    const query2 = matchMedia(WIDE_QUERY);
+    const changed = () => setWide(query2.matches);
+    query2.addEventListener("change", changed);
+    return () => query2.removeEventListener("change", changed);
+  }, []);
+  return wide;
+}
+function useBarHeight() {
+  y3(() => {
+    const bar = document.querySelector(".app-bar");
+    if (!bar) return;
+    const set = () => document.documentElement.style.setProperty("--bar-height", `${bar.offsetHeight}px`);
+    set();
+    if (typeof ResizeObserver !== "function") return;
+    const watch = new ResizeObserver(set);
+    watch.observe(bar);
+    return () => watch.disconnect();
+  }, []);
+}
+function SidePanel({ side, title, open, onToggle, children, drawer = false }) {
+  const word = title.toLowerCase();
+  const arrow = side === "left" ? open ? "\u2039" : "\u203A" : open ? "\u203A" : "\u2039";
+  return /* @__PURE__ */ a4("aside", { class: `side-panel side-panel--${side}${open ? "" : " is-closed"}${drawer ? " side-panel--drawer" : ""}`, "aria-label": title, children: [
+    /* @__PURE__ */ a4("div", { class: "side-panel__head", children: [
+      open && /* @__PURE__ */ a4("h2", { class: "side-panel__title", children: title }),
+      /* @__PURE__ */ a4(
+        "button",
+        {
+          type: "button",
+          class: "side-panel__toggle",
+          "aria-expanded": open,
+          title: drawer ? `Close ${word}` : open ? `Hide ${word}` : `Show ${word}`,
+          "aria-label": drawer ? `Close ${word}` : open ? `Hide ${word}` : `Show ${word}`,
+          onClick: onToggle,
+          children: drawer ? "\xD7" : arrow
+        }
+      )
+    ] }),
+    open && /* @__PURE__ */ a4("div", { class: "side-panel__body", children })
+  ] });
+}
+function Drawer({ side, content }) {
+  const box = _3(null);
+  y3(() => {
+    const opener = document.activeElement;
+    box.current?.querySelector(".side-panel__toggle")?.focus();
+    const escape = (e3) => e3.key === "Escape" && openDrawer(null);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("keydown", escape);
+      opener?.focus?.();
+    };
+  }, []);
+  return /* @__PURE__ */ a4("div", { class: `drawer drawer--${side}`, ref: box, children: [
+    /* @__PURE__ */ a4("div", { class: "drawer__backdrop", onClick: () => openDrawer(null) }),
+    /* @__PURE__ */ a4(SidePanel, { side, title: content.title, open: true, drawer: true, onToggle: () => openDrawer(null), children: content.body })
+  ] });
+}
+function Workspace({ left, right, rail, children }) {
+  if (rail) right = void 0;
+  const wide = useWide();
+  const box = _3(null);
+  const { widths, resize } = usePanelWidths(box);
+  const [leftOpen, setLeftOpen] = usePref("panel_left", true, isBoolean);
+  const [rightOpen, setRightOpen] = usePref("panel_right", true, isBoolean);
+  const panels = usePanelState();
+  useBarHeight();
+  y3(() => {
+    update({ leftCount: left.count ?? 0, leftTitle: left.title, rightTitle: right?.title ?? "" });
+  }, [left.count, left.title, right?.title]);
+  y3(() => {
+    if (wide) update({ drawer: null });
+  }, [wide]);
+  y3(() => () => update({ drawer: null, leftTitle: "", rightTitle: "" }), []);
+  if (!wide) {
+    const drawer = panels.drawer === "left" ? left : panels.drawer === "right" ? right : void 0;
+    return /* @__PURE__ */ a4("div", { class: `workspace workspace--narrow${rail ? " workspace--rail" : ""}`, ref: box, children: [
+      children,
+      rail,
+      drawer && panels.drawer && /* @__PURE__ */ a4(Drawer, { side: panels.drawer, content: drawer })
+    ] });
+  }
+  const leftWidth = leftOpen ? `${widths.left}px` : "40px";
+  const rightWidth = right ? rightOpen ? `${widths.right}px` : "40px" : "0px";
+  return /* @__PURE__ */ a4("div", { class: `workspace${right ? "" : " workspace--no-right"}${rail ? " workspace--rail" : ""}`, ref: box, style: `--left: ${leftWidth}; --right: ${rightWidth}`, children: [
+    /* @__PURE__ */ a4(SidePanel, { side: "left", title: left.title, open: leftOpen, onToggle: () => setLeftOpen(!leftOpen), children: left.body }),
+    leftOpen ? /* @__PURE__ */ a4(Splitter, { side: "left", width: widths.left, onResize: (w3) => resize("left", w3), label: `Resize ${left.title.toLowerCase()}` }) : /* @__PURE__ */ a4("span", { class: "splitter-gap" }),
+    children,
+    right && (rightOpen ? /* @__PURE__ */ a4(Splitter, { side: "right", width: widths.right, onResize: (w3) => resize("right", w3), label: `Resize ${right.title.toLowerCase()}` }) : /* @__PURE__ */ a4("span", { class: "splitter-gap" })),
+    right && /* @__PURE__ */ a4(SidePanel, { side: "right", title: right.title, open: rightOpen, onToggle: () => setRightOpen(!rightOpen), children: right.body }),
+    rail
+  ] });
+}
+function PanelButtons() {
+  const panels = usePanelState();
+  if (!panels.leftTitle) return null;
+  return /* @__PURE__ */ a4("span", { class: "panel-buttons", children: [
+    /* @__PURE__ */ a4(
+      "button",
+      {
+        type: "button",
+        class: "app-bar__link app-bar__button",
+        "aria-expanded": panels.drawer === "left",
+        onClick: () => openDrawer(panels.drawer === "left" ? null : "left"),
+        children: [
+          panels.leftTitle,
+          panels.leftCount > 0 && /* @__PURE__ */ a4("span", { class: "app-bar__count", "aria-label": `${panels.leftCount} items`, children: panels.leftCount })
+        ]
+      }
+    ),
+    panels.rightTitle && /* @__PURE__ */ a4(
+      "button",
+      {
+        type: "button",
+        class: "app-bar__link app-bar__button",
+        "aria-expanded": panels.drawer === "right",
+        onClick: () => openDrawer(panels.drawer === "right" ? null : "right"),
+        children: panels.rightTitle
+      }
+    )
+  ] });
+}
+var WIDE_QUERY, state, listeners;
+var init_panels = __esm({
+  "src/panels.tsx"() {
+    "use strict";
+    init_hooks();
+    init_prefs();
+    init_splitter();
+    init_jsxRuntime();
+    WIDE_QUERY = "(min-width: 1400px)";
+    state = { drawer: null, leftCount: 0, leftTitle: "", rightTitle: "" };
+    listeners = /* @__PURE__ */ new Set();
+  }
+});
+
+// src/primitives.tsx
+function PageHeader({ title, intro, actions }) {
+  return /* @__PURE__ */ a4("header", { class: "page-header", children: [
+    /* @__PURE__ */ a4("div", { children: [
+      /* @__PURE__ */ a4("h1", { children: title }),
+      intro && /* @__PURE__ */ a4("p", { class: "muted", children: intro })
+    ] }),
+    actions && /* @__PURE__ */ a4("div", { class: "page-header__actions", children: actions })
+  ] });
+}
+function EmptyState({ title, children, action }) {
+  return /* @__PURE__ */ a4("div", { class: "empty", children: [
+    /* @__PURE__ */ a4("h2", { children: title }),
+    children,
+    action && /* @__PURE__ */ a4("div", { class: "empty__action", children: action })
+  ] });
+}
+function Notice({ tone = "info", children, action }) {
+  return /* @__PURE__ */ a4("div", { class: `notice notice--${tone}`, role: tone === "error" ? "alert" : "status", children: [
+    /* @__PURE__ */ a4("div", { class: "notice__text", children }),
+    action && /* @__PURE__ */ a4("div", { class: "notice__action", children: action })
+  ] });
+}
+function Card({ title, children, class: extra = "" }) {
+  return /* @__PURE__ */ a4("section", { class: `card ${extra}`, children: [
+    title && /* @__PURE__ */ a4("h2", { class: "card__title", children: title }),
+    children
+  ] });
+}
+function Badge({ tone = "muted", children }) {
+  return /* @__PURE__ */ a4("span", { class: `badge badge--${tone}`, children });
+}
+function StatusDot({ status, label }) {
+  return /* @__PURE__ */ a4("span", { class: `status status--${status}`, children: [
+    /* @__PURE__ */ a4("span", { class: "status__dot", "aria-hidden": "true" }),
+    label
+  ] });
+}
+function Field({ label, hint, error, value, onValue, id, type = "text", ...input }) {
+  const fieldId = id ?? idFor(label);
+  return /* @__PURE__ */ a4("label", { class: "field", for: fieldId, children: [
+    /* @__PURE__ */ a4("span", { children: label }),
+    /* @__PURE__ */ a4(
+      "input",
+      {
+        id: fieldId,
+        type,
+        value,
+        "aria-invalid": error ? true : void 0,
+        "aria-describedby": error ? `${fieldId}-error` : void 0,
+        onInput: (e3) => onValue(e3.currentTarget.value),
+        ...input
+      }
+    ),
+    error && /* @__PURE__ */ a4("small", { class: "field__error", id: `${fieldId}-error`, children: error }),
+    hint && /* @__PURE__ */ a4("small", { class: "muted", children: hint })
+  ] });
+}
+function TextArea({ label, hint, value, onValue, id, rows = 3, required, placeholder, disabled }) {
+  const fieldId = id ?? idFor(label);
+  return /* @__PURE__ */ a4("label", { class: "field", for: fieldId, children: [
+    /* @__PURE__ */ a4("span", { children: label }),
+    /* @__PURE__ */ a4(
+      "textarea",
+      {
+        id: fieldId,
+        rows,
+        value,
+        required,
+        placeholder,
+        disabled,
+        onInput: (e3) => onValue(e3.currentTarget.value)
+      }
+    ),
+    hint && /* @__PURE__ */ a4("small", { class: "muted", children: hint })
+  ] });
+}
+function Select({ label, hint, value, onValue, id, options, disabled }) {
+  const fieldId = id ?? idFor(label);
+  return /* @__PURE__ */ a4("label", { class: "field", for: fieldId, children: [
+    /* @__PURE__ */ a4("span", { children: label }),
+    /* @__PURE__ */ a4("select", { id: fieldId, value, disabled, onChange: (e3) => onValue(e3.currentTarget.value), children: options.map(([v4, l4]) => /* @__PURE__ */ a4("option", { value: v4, children: l4 }, v4)) }),
+    hint && /* @__PURE__ */ a4("small", { class: "muted", children: hint })
+  ] });
+}
+function Checkbox({ label, checked, onChecked, hint, disabled }) {
+  return /* @__PURE__ */ a4("label", { class: "check", children: [
+    /* @__PURE__ */ a4("input", { type: "checkbox", checked, disabled, onChange: (e3) => onChecked(e3.currentTarget.checked) }),
+    /* @__PURE__ */ a4("span", { children: [
+      label,
+      hint && /* @__PURE__ */ a4("small", { class: "muted", children: hint })
+    ] })
+  ] });
+}
+function Button({ variant = "plain", busy, children, disabled, type = "button", title, onClick }) {
+  return /* @__PURE__ */ a4("button", { type, class: `btn btn--${variant}`, disabled: disabled || busy, "aria-busy": busy, title, onClick, children: busy ? "Working\u2026" : children });
+}
+function CopyText({ text }) {
+  const [copied, setCopied] = s3(false);
+  return /* @__PURE__ */ a4("span", { class: "copy", children: [
+    /* @__PURE__ */ a4("code", { children: text }),
+    /* @__PURE__ */ a4("button", { type: "button", class: "copy__button", onClick: () => {
+      void navigator.clipboard?.writeText(text).then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      });
+    }, children: copied ? "Copied" : "Copy" })
+  ] });
+}
+function useDebounced(value, delay = 300) {
+  const [settled, setSettled] = s3(value);
+  y3(() => {
+    const timer = setTimeout(() => setSettled(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return settled;
+}
+function formatDate(iso) {
+  return iso ? dateFormat.format(new Date(iso)) : "\u2014";
+}
+function count(n2, singular, plural = `${singular}s`) {
+  return `${n2.toLocaleString()} ${n2 === 1 ? singular : plural}`;
+}
+var idFor, dateFormat;
+var init_primitives = __esm({
+  "src/primitives.tsx"() {
+    "use strict";
+    init_hooks();
+    init_jsxRuntime();
+    idFor = (label) => `field-${label.toLowerCase().replace(/\W+/g, "-")}`;
+    dateFormat = new Intl.DateTimeFormat(void 0, { dateStyle: "medium", timeStyle: "short" });
+  }
+});
+
+// src/gates.tsx
+function settingsReason(owner) {
+  return owner ? `Only owners can change settings. Ask ${owner}.` : "Only owners can change settings. Ask your account owner.";
+}
+function settingsItem(href, allowed, owner, label = "Settings") {
+  return allowed ? { href, label } : { href, label, disabled: settingsReason(owner) };
+}
+function SettingsGate({ allowed, owner, children }) {
+  if (allowed) return /* @__PURE__ */ a4($, { children });
+  return /* @__PURE__ */ a4("div", { class: "gate", role: "status", children: [
+    /* @__PURE__ */ a4("span", { class: "gate__icon", "aria-hidden": "true", children: "\u{1F512}" }),
+    /* @__PURE__ */ a4("div", { children: [
+      /* @__PURE__ */ a4("h2", { children: "Settings" }),
+      /* @__PURE__ */ a4("p", { class: "muted", children: settingsReason(owner) })
+    ] })
+  ] });
+}
+function DisabledSettings({ owner, label = "Settings" }) {
+  return /* @__PURE__ */ a4(DisabledItem, { label, reason: settingsReason(owner) });
+}
+function LockedField({ lock, children }) {
+  if (!lock) return /* @__PURE__ */ a4($, { children });
+  return /* @__PURE__ */ a4("fieldset", { class: `locked locked--${lock === "owner" ? "owner" : "hub"}`, disabled: true, children: [
+    children,
+    lock === "owner" ? /* @__PURE__ */ a4("p", { class: "locked__why", children: [
+      /* @__PURE__ */ a4("span", { "aria-hidden": "true", children: "\u{1F512}" }),
+      " Only owners can change this"
+    ] }) : /* @__PURE__ */ a4("p", { class: "locked__why", children: [
+      /* @__PURE__ */ a4("span", { class: "locked__hub", "aria-hidden": "true", children: "\u25C6" }),
+      " Set in StudioHub.",
+      " ",
+      /* @__PURE__ */ a4(Link, { href: lock.hub, children: "Change in StudioHub" })
+    ] })
+  ] });
+}
+var init_gates = __esm({
+  "src/gates.tsx"() {
+    "use strict";
+    init_toolbar();
+    init_link();
+    init_jsxRuntime();
+  }
+});
+
+// src/confirm.tsx
+function ConfirmDangerous({ title, children, confirmText, action, busy = false, error, onConfirm, onCancel }) {
+  const [typed, setTyped] = s3("");
+  const box = _3(null);
+  y3(() => {
+    const dialog = box.current;
+    if (dialog && typeof dialog.showModal === "function" && !dialog.open) dialog.showModal();
+    return () => dialog?.close?.();
+  }, []);
+  const matches = typed.trim().toLowerCase() === confirmText.trim().toLowerCase();
+  return /* @__PURE__ */ a4("dialog", { class: "confirm", ref: box, "aria-labelledby": "confirm-title", onCancel: (e3) => {
+    e3.preventDefault();
+    onCancel();
+  }, children: /* @__PURE__ */ a4("form", { method: "dialog", class: "confirm__body", onSubmit: (e3) => {
+    e3.preventDefault();
+    if (matches) onConfirm();
+  }, children: [
+    /* @__PURE__ */ a4("h2", { id: "confirm-title", children: title }),
+    /* @__PURE__ */ a4("div", { class: "confirm__what", children }),
+    /* @__PURE__ */ a4("label", { class: "field", for: "confirm-typed", children: [
+      /* @__PURE__ */ a4("span", { children: [
+        "Type ",
+        /* @__PURE__ */ a4("strong", { children: confirmText }),
+        " to confirm"
+      ] }),
+      /* @__PURE__ */ a4("input", { id: "confirm-typed", value: typed, autoComplete: "off", onInput: (e3) => setTyped(e3.currentTarget.value) })
+    ] }),
+    error && /* @__PURE__ */ a4("p", { class: "field__error", role: "alert", children: error }),
+    /* @__PURE__ */ a4("div", { class: "actions", children: [
+      /* @__PURE__ */ a4(Button, { type: "submit", variant: "danger", disabled: !matches, busy, children: action }),
+      /* @__PURE__ */ a4(Button, { onClick: onCancel, children: "Cancel" })
+    ] })
+  ] }) });
+}
+var init_confirm = __esm({
+  "src/confirm.tsx"() {
+    "use strict";
+    init_hooks();
+    init_primitives();
+    init_jsxRuntime();
+  }
+});
+
+// src/tabs.tsx
+function tabAt(hrefs, address) {
+  const path = address.split("?")[0];
+  return hrefs.find((h4) => h4 === address) ?? hrefs.find((h4) => h4 === path) ?? hrefs[0];
+}
+function Tabs({ label, tabs, address }) {
+  const here = tabAt(tabs.map(([href]) => href), address);
+  const opened = _3(/* @__PURE__ */ new Set());
+  opened.current.add(here);
+  const box = _3(null);
+  y3(() => {
+    const own = () => box.current?.querySelectorAll("label[for]").forEach((l4) => l4.querySelector("input, select, textarea") && l4.removeAttribute("for"));
+    const watch = new MutationObserver(own);
+    own();
+    watch.observe(box.current, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, []);
+  return /* @__PURE__ */ a4("div", { class: "ui-tabpage", ref: box, children: [
+    /* @__PURE__ */ a4("nav", { class: "ui-tabs", "aria-label": label, children: tabs.map(([href, name]) => /* @__PURE__ */ a4(
+      "a",
+      {
+        href: config.basePath + href,
+        class: `ui-tab${href === here ? " is-active" : ""}`,
+        "aria-current": href === here ? "page" : void 0,
+        onClick: (event) => {
+          if (!config.navigate || !isPlainClick(event)) return;
+          event.preventDefault();
+          config.navigate(href);
+        },
+        children: name
+      },
+      href
+    )) }),
+    tabs.map(([href, , render]) => opened.current.has(href) && /* @__PURE__ */ a4("div", { class: "ui-tabpage__page", hidden: href !== here, children: render() }, href))
+  ] });
+}
+var init_tabs = __esm({
+  "src/tabs.tsx"() {
+    "use strict";
+    init_hooks();
+    init_config();
+    init_link();
+    init_jsxRuntime();
+  }
+});
+
+// src/rail.tsx
+function ToolRail({ items, label = "Tools" }) {
+  return /* @__PURE__ */ a4("nav", { class: "ui-rail", "aria-label": label, children: items.map((item) => /* @__PURE__ */ a4(
+    "a",
+    {
+      href: config.basePath + item.href,
+      class: `ui-rail__item${item.active ? " is-active" : ""}`,
+      "aria-current": item.active ? "page" : void 0,
+      onClick: (e3) => {
+        if (!config.navigate || !isPlainClick(e3)) return;
+        e3.preventDefault();
+        config.navigate(item.href);
+      },
+      children: [
+        /* @__PURE__ */ a4("span", { class: "ui-rail__icon", "aria-hidden": "true", children: item.icon }),
+        /* @__PURE__ */ a4("span", { class: "ui-rail__label", children: item.label }),
+        item.count ? /* @__PURE__ */ a4("span", { class: "ui-rail__count", "aria-label": `${item.count} new`, children: item.count > 99 ? "99+" : item.count }) : null
+      ]
+    },
+    item.href
+  )) });
+}
+var init_rail = __esm({
+  "src/rail.tsx"() {
+    "use strict";
+    init_config();
+    init_link();
+    init_jsxRuntime();
+  }
+});
+
+// src/modal.tsx
+function Modal({ title, intro, onClose, children }) {
+  const box = _3(null);
+  const id = j3();
+  y3(() => {
+    const dialog = box.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => dialog?.close();
+  }, []);
+  return /* @__PURE__ */ a4(
+    "dialog",
+    {
+      class: "ui-modal",
+      ref: box,
+      "aria-labelledby": id,
+      onCancel: (e3) => {
+        if (e3.target !== box.current) return;
+        e3.preventDefault();
+        onClose();
+      },
+      children: [
+        /* @__PURE__ */ a4("header", { class: "ui-modal__head", children: [
+          /* @__PURE__ */ a4("div", { children: [
+            /* @__PURE__ */ a4("h2", { id, children: title }),
+            intro && /* @__PURE__ */ a4("p", { class: "ui-modal__intro", children: intro })
+          ] }),
+          /* @__PURE__ */ a4("button", { type: "button", class: "ui-modal__close", "aria-label": "Close", onClick: onClose, children: "\xD7" })
+        ] }),
+        children
+      ]
+    }
+  );
+}
+function Steps({ label, steps, at, onStep, reached = steps.length - 1 }) {
+  return /* @__PURE__ */ a4("nav", { class: "ui-steps", "aria-label": label, children: steps.map((name, n2) => /* @__PURE__ */ a4(
+    "button",
+    {
+      type: "button",
+      class: `ui-step${n2 === at ? " is-active" : ""}`,
+      "aria-current": n2 === at ? "step" : void 0,
+      disabled: n2 > reached,
+      onClick: () => onStep(n2),
+      children: [
+        /* @__PURE__ */ a4("span", { class: "ui-step__number", "aria-hidden": "true", children: n2 + 1 }),
+        " ",
+        name
+      ]
+    },
+    n2
+  )) });
+}
+var init_modal = __esm({
+  "src/modal.tsx"() {
+    "use strict";
+    init_hooks();
+    init_jsxRuntime();
+  }
+});
+
+// src/paging.tsx
+function useFit(row, head, count2 = 0, shown = 0) {
+  const box = _3(null);
+  const [size, setSize] = s3(0);
+  const scale = useZoom();
+  d3(() => {
+    const at = box.current;
+    if (at.closest("dialog")) return fitInBox(at, row, count2, shown, setSize);
+    const pane = at.closest(".ui-tabpage__page, .content");
+    const measure = () => {
+      if (!at.offsetParent) return;
+      if (innerWidth <= 760) return setSize(10);
+      const top = toCss(at.getBoundingClientRect().top) + pane.scrollTop;
+      const room = toCss(pane.getBoundingClientRect().bottom) - top - head - 70;
+      setSize(Math.max(3, Math.floor(room / row)));
+    };
+    const watch = new ResizeObserver(measure);
+    watch.observe(pane);
+    if (at.previousElementSibling) watch.observe(at.previousElementSibling);
+    measure();
+    return () => watch.disconnect();
+  }, [row, head, count2, shown, scale]);
+  d3(() => {
+    const at = box.current;
+    if (at.closest("dialog")) return;
+    const pane = at.closest(".ui-tabpage__page, .content");
+    const over = pane.scrollHeight - pane.clientHeight;
+    if (size <= 3 || over < 2 || innerWidth <= 760 || !at.offsetParent || at.querySelector("details[open], [data-opened]")) return;
+    setSize(Math.max(3, size - Math.ceil(over / (at.offsetHeight / size))));
+  });
+  return [box, size];
+}
+function fitInBox(at, row, count2, showing, setSize) {
+  const dialog = at.closest("dialog");
+  const pane = at.closest(".ui-modal__body") ?? dialog;
+  const measure = () => {
+    if (!at.offsetParent) return;
+    if (innerWidth <= 760) return setSize(() => 10);
+    const pager = at.querySelector(":scope > .ui-pager");
+    const pagerHeight = pager ? pager.offsetHeight + 12 : 0;
+    const each = showing ? Math.max(20, (at.offsetHeight - pagerHeight) / showing) : row;
+    const tallest = parseFloat(getComputedStyle(dialog).maxHeight) || toCss(innerHeight) * 0.92;
+    const top = toCss(pane.getBoundingClientRect().top);
+    let bottom = top;
+    for (const child of Array.from(pane.children)) bottom = Math.max(bottom, lowest(child));
+    const used = bottom - top + pane.scrollTop + parseFloat(getComputedStyle(pane).paddingBottom) - pagerHeight;
+    const spare = tallest - dialog.offsetHeight + (pane.clientHeight - used);
+    const all = showing + Math.floor(spare / each);
+    let next = count2 <= all ? Math.max(count2, 3) : Math.max(3, showing + Math.floor((spare - PAGE_BUTTONS) / each));
+    const over = pane.scrollHeight - pane.clientHeight;
+    if (over > 1) next = Math.max(3, Math.min(next, showing - Math.ceil(over / each)));
+    setSize((now) => now === next ? now : next);
+  };
+  const watch = new ResizeObserver(measure);
+  const follow = () => {
+    watch.disconnect();
+    watch.observe(dialog);
+    for (const child of Array.from(pane.children)) watch.observe(child);
+  };
+  const added = new MutationObserver(follow);
+  added.observe(pane, { childList: true });
+  addEventListener("resize", measure);
+  follow();
+  measure();
+  return () => {
+    watch.disconnect();
+    added.disconnect();
+    removeEventListener("resize", measure);
+  };
+}
+function lowest(el) {
+  let bottom = toCss(el.getBoundingClientRect().bottom);
+  for (let at = el; at; ) {
+    bottom = Math.max(bottom, toCss(at.getBoundingClientRect().bottom) + (parseFloat(getComputedStyle(at).marginBottom) || 0));
+    const shown = Array.from(at.children).filter((kid) => kid.offsetParent !== null);
+    at = shown[shown.length - 1] ?? null;
+  }
+  return bottom;
+}
+function Pager({ page, pages, total, onPage }) {
+  if (pages < 2) return null;
+  return /* @__PURE__ */ a4("nav", { class: "ui-pager", "aria-label": "Pages", children: [
+    /* @__PURE__ */ a4("button", { type: "button", class: "btn", disabled: page === 0, onClick: () => onPage(page - 1), children: "\u2039 Back" }),
+    /* @__PURE__ */ a4("label", { children: [
+      "Page",
+      " ",
+      /* @__PURE__ */ a4("select", { value: page, onChange: (e3) => onPage(Number(e3.currentTarget.value)), children: Array.from({ length: pages }, (_4, n2) => /* @__PURE__ */ a4("option", { value: n2, children: n2 + 1 }, n2)) }),
+      " ",
+      "of ",
+      pages
+    ] }),
+    /* @__PURE__ */ a4("button", { type: "button", class: "btn", disabled: page >= pages - 1, onClick: () => onPage(page + 1), children: "Next \u203A" }),
+    /* @__PURE__ */ a4("span", { class: "ui-pager__total", children: [
+      total,
+      " in all"
+    ] })
+  ] });
+}
+function Pages({ items, row, head = 38, children }) {
+  const [page, setPage] = s3(0);
+  const [showing, setShowing] = s3(0);
+  const [box, size] = useFit(row, head, items.length, showing);
+  const pages = Math.max(1, Math.ceil(items.length / (size || 1)));
+  const here = Math.min(page, pages - 1);
+  const shown = size > 0 ? Math.min(size, items.length - here * size) : 0;
+  d3(() => setShowing(shown), [shown]);
+  return /* @__PURE__ */ a4("div", { ref: box, children: [
+    size > 0 && children(items.slice(here * size, (here + 1) * size)),
+    size > 0 && /* @__PURE__ */ a4(Pager, { page: here, pages, total: items.length, onPage: setPage })
+  ] });
+}
+function ServerPages({ of, load, row, head = 38, again = 0, empty, problem = () => "Couldn't load this. Try again.", children }) {
+  const [got, setGot] = s3(null);
+  const [box, size] = useFit(row, head, got?.total ?? 0, got?.data.length ?? 0);
+  const [at, setAt] = s3({ of, page: 0 });
+  const page = at.of === of ? at.page : 0;
+  const setPage = F3((next) => setAt({ of, page: next }), [of]);
+  const [error, setError] = s3(null);
+  y3(() => {
+    if (!size) return;
+    let current = true;
+    load(size, page * size).then((r3) => {
+      if (!current) return;
+      setError(null);
+      const last = Math.max(0, Math.ceil(r3.total / size) - 1);
+      if (page > last) setPage(last);
+      else setGot(r3);
+    }).catch((e3) => current && setError(problem(e3)));
+    return () => {
+      current = false;
+    };
+  }, [of, page, size, again]);
+  return /* @__PURE__ */ a4("div", { ref: box, children: [
+    error && /* @__PURE__ */ a4(Notice, { tone: "error", children: error }),
+    !got ? !error && /* @__PURE__ */ a4("p", { class: "muted", children: "Loading\u2026" }) : got.total === 0 ? empty : children(got.data.slice(0, size)),
+    got && /* @__PURE__ */ a4(Pager, { page, pages: Math.max(1, Math.ceil(got.total / (size || 1))), total: got.total, onPage: setPage })
+  ] });
+}
+var PAGE_BUTTONS;
+var init_paging = __esm({
+  "src/paging.tsx"() {
+    "use strict";
+    init_hooks();
+    init_primitives();
+    init_fit();
+    init_jsxRuntime();
+    PAGE_BUTTONS = 52;
+  }
+});
+
+// src/icons.tsx
+function AppIcon({ slug, name, icon, size = "normal" }) {
+  const drawn = ICONS[slug];
+  return /* @__PURE__ */ a4("span", { class: `ui-icon ui-icon--${size}`, "aria-hidden": "true", children: drawn ? /* @__PURE__ */ a4("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linecap": "round", "stroke-linejoin": "round", children: drawn }) : icon ? /* @__PURE__ */ a4("img", { src: icon, alt: "" }) : name.charAt(0).toUpperCase() });
+}
+function Tip({ words, children }) {
+  return /* @__PURE__ */ a4("span", { class: "ui-tip", tabIndex: 0, role: "img", "aria-label": words, "data-tip": words, children });
+}
+var ICONS;
+var init_icons = __esm({
+  "src/icons.tsx"() {
+    "use strict";
+    init_jsxRuntime();
+    ICONS = {
+      // Campaign: a megaphone
+      mail: /* @__PURE__ */ a4($, { children: [
+        /* @__PURE__ */ a4("path", { d: "M4 10v4a1 1 0 0 0 1 1h3l9 4.5v-15L8 9H5a1 1 0 0 0-1 1Z" }),
+        /* @__PURE__ */ a4("path", { d: "M8 15l1.2 5h2.6l-1-3.7" }),
+        /* @__PURE__ */ a4("path", { d: "M20 10v4" })
+      ] }),
+      // Ledger: a book of accounts
+      ledger: /* @__PURE__ */ a4($, { children: [
+        /* @__PURE__ */ a4("path", { d: "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 6 3Z" }),
+        /* @__PURE__ */ a4("path", { d: "M8.5 3v18" }),
+        /* @__PURE__ */ a4("path", { d: "M11.5 8H16M11.5 12H16M11.5 16h2.5" })
+      ] }),
+      // Forms: a clipboard with ticks
+      forms: /* @__PURE__ */ a4($, { children: [
+        /* @__PURE__ */ a4("rect", { x: "5", y: "4.5", width: "14", height: "17", rx: "1.5" }),
+        /* @__PURE__ */ a4("path", { d: "M9 3h6v3H9z" }),
+        /* @__PURE__ */ a4("path", { d: "m8 11 1.2 1.2L11.5 10M8 16.5l1.2 1.2 2.3-2.2M14 11.5h2.5M14 17h2.5" })
+      ] }),
+      // Timekeeper: a calendar with a clock
+      timekeeper: /* @__PURE__ */ a4($, { children: [
+        /* @__PURE__ */ a4("path", { d: "M20 10V6a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h5.5" }),
+        /* @__PURE__ */ a4("path", { d: "M4 9.5h16M8 3v3.5M16 3v3.5" }),
+        /* @__PURE__ */ a4("circle", { cx: "16.5", cy: "16.5", r: "4.5" }),
+        /* @__PURE__ */ a4("path", { d: "M16.5 14.3v2.4l1.6 1" })
+      ] }),
+      // Pages: a web page
+      pages: /* @__PURE__ */ a4($, { children: [
+        /* @__PURE__ */ a4("rect", { x: "3.5", y: "4.5", width: "17", height: "15", rx: "1.5" }),
+        /* @__PURE__ */ a4("path", { d: "M3.5 8.5h17M6 6.5h.01M8.3 6.5h.01" }),
+        /* @__PURE__ */ a4("path", { d: "M6.5 11.5h5v5h-5zM14 12h3.5M14 16h3.5" })
+      ] }),
+      // Contact: a person's card
+      contact: /* @__PURE__ */ a4($, { children: [
+        /* @__PURE__ */ a4("rect", { x: "3.5", y: "5", width: "17", height: "14", rx: "1.5" }),
+        /* @__PURE__ */ a4("circle", { cx: "9", cy: "10.5", r: "2" }),
+        /* @__PURE__ */ a4("path", { d: "M5.8 16c.4-1.8 1.6-2.7 3.2-2.7s2.8.9 3.2 2.7M15 10h3M15 14h3" })
+      ] }),
+      // Members: a mortarboard
+      members: /* @__PURE__ */ a4($, { children: [
+        /* @__PURE__ */ a4("path", { d: "m12 5 9.5 4.5L12 14 2.5 9.5Z" }),
+        /* @__PURE__ */ a4("path", { d: "M6.5 11.5v4.2c1.5 1.5 3.4 2.3 5.5 2.3s4-.8 5.5-2.3v-4.2M21.5 9.5v5.5" })
+      ] }),
+      // Groups: people together
+      groups: /* @__PURE__ */ a4($, { children: [
+        /* @__PURE__ */ a4("circle", { cx: "9", cy: "8.5", r: "3" }),
+        /* @__PURE__ */ a4("path", { d: "M3.5 18.5c.5-3.2 2.7-5 5.5-5s5 1.8 5.5 5" }),
+        /* @__PURE__ */ a4("path", { d: "M15.5 5.8a3 3 0 0 1 0 5.4M17 14c2 .6 3.2 2.2 3.5 4.5" })
+      ] }),
+      // StudioHub: its apps
+      hub: /* @__PURE__ */ a4($, { children: [
+        /* @__PURE__ */ a4("rect", { x: "4", y: "4", width: "6.5", height: "6.5", rx: "1.5" }),
+        /* @__PURE__ */ a4("rect", { x: "13.5", y: "4", width: "6.5", height: "6.5", rx: "1.5" }),
+        /* @__PURE__ */ a4("rect", { x: "4", y: "13.5", width: "6.5", height: "6.5", rx: "1.5" }),
+        /* @__PURE__ */ a4("rect", { x: "13.5", y: "13.5", width: "6.5", height: "6.5", rx: "1.5" })
+      ] }),
+      // A wait: an hourglass
+      wait: /* @__PURE__ */ a4("path", { d: "M6.5 3.5h11M6.5 20.5h11M8 3.5v3.2c0 2.3 4 3.8 4 5.3s-4 3-4 5.3v3.2M16 3.5v3.2c0 2.3-4 3.8-4 5.3s4 3 4 5.3v3.2" })
+    };
+  }
+});
+
+// src/passkeys.ts
+function passkeysSupported() {
+  return typeof window !== "undefined" && "PublicKeyCredential" in window && Boolean(navigator.credentials);
+}
+function toBytes(value) {
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4);
+  const raw = atob(base64);
+  const bytes = new Uint8Array(raw.length);
+  for (let i4 = 0; i4 < raw.length; i4++) bytes[i4] = raw.charCodeAt(i4);
+  return bytes.buffer;
+}
+function toText(value) {
+  if (!value) return void 0;
+  let raw = "";
+  new Uint8Array(value).forEach((b2) => raw += String.fromCharCode(b2));
+  return btoa(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function withBytes(options, user) {
+  const out = { ...options, challenge: toBytes(options.challenge) };
+  if (user && options.user) out.user = { ...options.user, id: toBytes(options.user.id) };
+  for (const key of ["excludeCredentials", "allowCredentials"]) {
+    if (Array.isArray(options[key]))
+      out[key] = options[key].map((c4) => ({ ...c4, id: toBytes(c4.id) }));
+  }
+  return out;
+}
+function answer(credential) {
+  const own = credential;
+  if (typeof own.toJSON === "function") return own.toJSON();
+  const r3 = credential.response;
+  return {
+    id: credential.id,
+    rawId: toText(credential.rawId),
+    type: credential.type,
+    clientExtensionResults: credential.getClientExtensionResults(),
+    authenticatorAttachment: credential.authenticatorAttachment ?? void 0,
+    response: {
+      clientDataJSON: toText(r3.clientDataJSON),
+      attestationObject: toText(r3.attestationObject),
+      authenticatorData: toText(r3.authenticatorData),
+      signature: toText(r3.signature),
+      userHandle: toText(r3.userHandle),
+      transports: typeof r3.getTransports === "function" ? r3.getTransports() : void 0
+    }
+  };
+}
+async function createPasskey(optionsJson) {
+  const options = typeof optionsJson === "string" ? JSON.parse(optionsJson) : optionsJson;
+  const made = await navigator.credentials.create({ publicKey: withBytes(options, true) });
+  if (!made) throw new Error("No passkey was made");
+  return answer(made);
+}
+async function usePasskey(optionsJson) {
+  const options = typeof optionsJson === "string" ? JSON.parse(optionsJson) : optionsJson;
+  const got = await navigator.credentials.get({ publicKey: withBytes(options, false) });
+  if (!got) throw new Error("No passkey was chosen");
+  return answer(got);
+}
+var init_passkeys = __esm({
+  "src/passkeys.ts"() {
+    "use strict";
+  }
+});
+
+// src/index.ts
+var src_exports = {};
+__export(src_exports, {
+  AppIcon: () => AppIcon,
+  Badge: () => Badge,
+  Brand: () => Brand,
+  Button: () => Button,
+  CONTENT_MIN: () => CONTENT_MIN,
+  Card: () => Card,
+  Checkbox: () => Checkbox,
+  ConfirmDangerous: () => ConfirmDangerous,
+  CopyText: () => CopyText,
+  DESIGN: () => DESIGN,
+  DisabledItem: () => DisabledItem,
+  DisabledSettings: () => DisabledSettings,
+  EmptyState: () => EmptyState,
+  Field: () => Field,
+  Link: () => Link,
+  LockedField: () => LockedField,
+  Menu: () => Menu,
+  MenuAction: () => MenuAction,
+  MenuLink: () => MenuLink,
+  Modal: () => Modal,
+  Notice: () => Notice,
+  PANEL_DEFAULTS: () => PANEL_DEFAULTS,
+  PANEL_LIMITS: () => PANEL_LIMITS,
+  PHONE: () => PHONE,
+  PageHeader: () => PageHeader,
+  Pager: () => Pager,
+  Pages: () => Pages,
+  PanelButtons: () => PanelButtons,
+  Select: () => Select,
+  ServerPages: () => ServerPages,
+  SettingsGate: () => SettingsGate,
+  SidePanel: () => SidePanel,
+  Splitter: () => Splitter,
+  StatusDot: () => StatusDot,
+  Steps: () => Steps,
+  TEXT_SIZES: () => TEXT_SIZES,
+  Tabs: () => Tabs,
+  TextArea: () => TextArea,
+  Tip: () => Tip,
+  ToolRail: () => ToolRail,
+  Toolbar: () => Toolbar,
+  VERSION: () => VERSION,
+  WIDE_QUERY: () => WIDE_QUERY,
+  Workspace: () => Workspace,
+  ZOOM_MAX: () => ZOOM_MAX,
+  ZOOM_MIN: () => ZOOM_MIN,
+  clampWidth: () => clampWidth,
+  configureUi: () => configureUi,
+  count: () => count,
+  createPasskey: () => createPasskey,
+  currentTheme: () => currentTheme,
+  formatDate: () => formatDate,
+  getPref: () => getPref,
+  hasPref: () => hasPref,
+  inSection: () => inSection,
+  isBoolean: () => isBoolean,
+  isPlainClick: () => isPlainClick,
+  isString: () => isString,
+  oneOf: () => oneOf,
+  openDrawer: () => openDrawer,
+  passkeysSupported: () => passkeysSupported,
+  refit: () => refit,
+  screenScale: () => screenScale,
+  setPref: () => setPref,
+  setTextSize: () => setTextSize,
+  settingsItem: () => settingsItem,
+  settingsReason: () => settingsReason,
+  startFit: () => startFit,
+  startTheme: () => startTheme,
+  tabAt: () => tabAt,
+  textSize: () => textSize,
+  themeBootScript: () => themeBootScript,
+  toCss: () => toCss,
+  useDebounced: () => useDebounced,
+  usePanelWidths: () => usePanelWidths,
+  usePasskey: () => usePasskey,
+  usePref: () => usePref,
+  useTextSize: () => useTextSize,
+  useTheme: () => useTheme,
+  useWide: () => useWide,
+  useZoom: () => useZoom,
+  zoom: () => zoom,
+  zoomFor: () => zoomFor
+});
+var VERSION;
+var init_src = __esm({
+  "src/index.ts"() {
+    "use strict";
+    init_config();
+    init_prefs();
+    init_theme();
+    init_link();
+    init_toolbar();
+    init_panels();
+    init_splitter();
+    init_primitives();
+    init_gates();
+    init_confirm();
+    init_tabs();
+    init_rail();
+    init_modal();
+    init_paging();
+    init_icons();
+    init_fit();
+    init_passkeys();
+    VERSION = "0.8.0";
   }
 });
 
@@ -872,368 +2241,9 @@ function V2(e3) {
   }
 }
 
-// src/config.ts
-var config = { navigate: null, prefsPrefix: "studio_pref_", basePath: "" };
-function configureUi(options) {
-  Object.assign(config, options);
-  config.basePath = config.basePath.replace(/\/+$/, "");
-}
-
-// node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs
-init_preact();
-init_preact();
-var f4 = /* @__PURE__ */ Symbol.for("pv");
-var o4 = 0;
-function a4(t3, e3, n2, u4, a5, i4) {
-  e3 || (e3 = {});
-  var c4, l4, p4 = e3;
-  if ("ref" in p4 && "function" != typeof t3) for (l4 in p4 = {}, e3) "ref" == l4 ? c4 = e3[l4] : p4[l4] = e3[l4];
-  var s4 = { type: t3, props: p4, key: n2, ref: c4, __k: null, __: null, __b: 0, __e: null, __c: null, constructor: f4, __v: --o4, __i: -1, __u: 0 };
-  return (a5 || i4) && (s4.__source = a5, s4.__self = i4), n.vnode && n.vnode(s4), s4;
-}
-
-// src/link.tsx
-function isPlainClick(event) {
-  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-}
-function Link({ href, children, onNavigate, ...rest }) {
-  const onClick = (event) => {
-    onNavigate?.();
-    if (!config.navigate || !isPlainClick(event)) return;
-    event.preventDefault();
-    config.navigate(href);
-  };
-  return /* @__PURE__ */ a4("a", { href, onClick, ...rest, children });
-}
-
-// src/toolbar.tsx
-init_hooks();
-function inSection(path, href, also = []) {
-  return [href, ...also].some((h4) => h4 === "/" ? path === "/" : path === h4 || path.startsWith(`${h4}/`));
-}
-function Count({ n: n2 }) {
-  if (!n2) return null;
-  return /* @__PURE__ */ a4("span", { class: "app-bar__count", "aria-label": `${n2} waiting`, children: n2 > 99 ? "99+" : n2 });
-}
-function DisabledItem({ label, reason, class: extra = "" }) {
-  return /* @__PURE__ */ a4("span", { class: `app-bar__link is-disabled ${extra}`, "aria-disabled": "true", tabIndex: 0, title: reason, children: [
-    label,
-    /* @__PURE__ */ a4("span", { class: "tip", role: "tooltip", children: reason })
-  ] });
-}
-function ItemLink({ item, path, menu }) {
-  if (item.disabled) {
-    return menu ? /* @__PURE__ */ a4("span", { class: "app-menu__item is-disabled", "aria-disabled": "true", role: "menuitem", title: item.disabled, children: [
-      /* @__PURE__ */ a4("span", { class: "app-menu__label", children: item.label }),
-      /* @__PURE__ */ a4("span", { class: "app-menu__hint", children: item.disabled })
-    ] }) : /* @__PURE__ */ a4(DisabledItem, { label: item.label, reason: item.disabled });
-  }
-  const current = inSection(path, item.href, item.also);
-  if (menu) {
-    return /* @__PURE__ */ a4(Link, { href: item.href, role: "menuitem", class: `app-menu__item${current ? " is-active" : ""}`, "aria-current": current ? "page" : void 0, children: [
-      /* @__PURE__ */ a4("span", { class: "app-menu__label", children: [
-        item.label,
-        /* @__PURE__ */ a4(Count, { n: item.count })
-      ] }),
-      item.hint && /* @__PURE__ */ a4("span", { class: "app-menu__hint", children: item.hint })
-    ] });
-  }
-  return /* @__PURE__ */ a4(Link, { href: item.href, class: `app-bar__link${current ? " is-active" : ""}`, "aria-current": current ? "page" : void 0, children: [
-    item.label,
-    /* @__PURE__ */ a4(Count, { n: item.count })
-  ] });
-}
-function Menu({ label, active = false, align = "left", path, children, buttonClass = "" }) {
-  const [open, setOpen] = s3(false);
-  const box = _3(null);
-  const hovered = _3(false);
-  y3(() => setOpen(false), [path]);
-  y3(() => {
-    if (!open) return;
-    const away = (e3) => {
-      if (box.current && !box.current.contains(e3.target)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
-  }, [open]);
-  return /* @__PURE__ */ a4(
-    "div",
-    {
-      class: `app-menu app-menu--${align}${open ? " is-open" : ""}`,
-      ref: box,
-      onMouseEnter: () => {
-        hovered.current = !open;
-        setOpen(true);
-      },
-      onMouseLeave: () => {
-        hovered.current = false;
-        setOpen(false);
-      },
-      onKeyDown: (e3) => {
-        if (e3.key === "Escape") setOpen(false);
-      },
-      children: [
-        /* @__PURE__ */ a4(
-          "button",
-          {
-            type: "button",
-            class: `app-bar__link app-bar__button app-menu__button${active ? " is-active" : ""} ${buttonClass}`,
-            "aria-haspopup": "menu",
-            "aria-expanded": open,
-            onClick: () => {
-              if (hovered.current) hovered.current = false;
-              else setOpen(!open);
-            },
-            children: [
-              label,
-              " ",
-              /* @__PURE__ */ a4("span", { class: "app-menu__caret", "aria-hidden": "true", children: "\u25BE" })
-            ]
-          }
-        ),
-        open && /* @__PURE__ */ a4("div", { class: "app-menu__list", role: "menu", onClick: () => setOpen(false), children })
-      ]
-    }
-  );
-}
-function Toolbar({ brand, items, path, end, label = "Main" }) {
-  return /* @__PURE__ */ a4("header", { class: "app-bar", children: [
-    brand,
-    /* @__PURE__ */ a4("nav", { "aria-label": label, class: "app-bar__nav", children: items.map(
-      (item) => "menu" in item ? /* @__PURE__ */ a4(
-        Menu,
-        {
-          label: item.label,
-          path,
-          active: item.menu.some((m4) => !m4.disabled && inSection(path, m4.href, m4.also)),
-          children: item.menu.map((m4) => /* @__PURE__ */ a4(ItemLink, { item: m4, path, menu: true }, m4.href))
-        },
-        item.label
-      ) : /* @__PURE__ */ a4(ItemLink, { item, path }, item.href)
-    ) }),
-    end && /* @__PURE__ */ a4("div", { class: "app-bar__end", children: end })
-  ] });
-}
-
-// src/splitter.tsx
-init_hooks();
-var PANEL_LIMITS = { left: [220, 520], right: [240, 560] };
-var CONTENT_MIN = 760;
-function clampWidth(side, value, other, total) {
-  const [min, max] = PANEL_LIMITS[side];
-  const room = total - other - CONTENT_MIN - 12;
-  return Math.round(Math.max(min, Math.min(max, room, value)));
-}
-
-// src/primitives.tsx
-init_hooks();
-function EmptyState({ title, children, action }) {
-  return /* @__PURE__ */ a4("div", { class: "empty", children: [
-    /* @__PURE__ */ a4("h2", { children: title }),
-    children,
-    action && /* @__PURE__ */ a4("div", { class: "empty__action", children: action })
-  ] });
-}
-function Notice({ tone = "info", children, action }) {
-  return /* @__PURE__ */ a4("div", { class: `notice notice--${tone}`, role: tone === "error" ? "alert" : "status", children: [
-    /* @__PURE__ */ a4("div", { class: "notice__text", children }),
-    action && /* @__PURE__ */ a4("div", { class: "notice__action", children: action })
-  ] });
-}
-function StatusDot({ status, label }) {
-  return /* @__PURE__ */ a4("span", { class: `status status--${status}`, children: [
-    /* @__PURE__ */ a4("span", { class: "status__dot", "aria-hidden": "true" }),
-    label
-  ] });
-}
-function Button({ variant = "plain", busy, children, disabled, type = "button", title, onClick }) {
-  return /* @__PURE__ */ a4("button", { type, class: `btn btn--${variant}`, disabled: disabled || busy, "aria-busy": busy, title, onClick, children: busy ? "Working\u2026" : children });
-}
-var dateFormat = new Intl.DateTimeFormat(void 0, { dateStyle: "medium", timeStyle: "short" });
-
-// src/gates.tsx
-function settingsReason(owner) {
-  return owner ? `Only owners can change settings. Ask ${owner}.` : "Only owners can change settings. Ask your account owner.";
-}
-function settingsItem(href, allowed, owner, label = "Settings") {
-  return allowed ? { href, label } : { href, label, disabled: settingsReason(owner) };
-}
-function SettingsGate({ allowed, owner, children }) {
-  if (allowed) return /* @__PURE__ */ a4($, { children });
-  return /* @__PURE__ */ a4("div", { class: "gate", role: "status", children: [
-    /* @__PURE__ */ a4("span", { class: "gate__icon", "aria-hidden": "true", children: "\u{1F512}" }),
-    /* @__PURE__ */ a4("div", { children: [
-      /* @__PURE__ */ a4("h2", { children: "Settings" }),
-      /* @__PURE__ */ a4("p", { class: "muted", children: settingsReason(owner) })
-    ] })
-  ] });
-}
-function LockedField({ lock, children }) {
-  if (!lock) return /* @__PURE__ */ a4($, { children });
-  return /* @__PURE__ */ a4("fieldset", { class: `locked locked--${lock === "owner" ? "owner" : "hub"}`, disabled: true, children: [
-    children,
-    lock === "owner" ? /* @__PURE__ */ a4("p", { class: "locked__why", children: [
-      /* @__PURE__ */ a4("span", { "aria-hidden": "true", children: "\u{1F512}" }),
-      " Only owners can change this"
-    ] }) : /* @__PURE__ */ a4("p", { class: "locked__why", children: [
-      /* @__PURE__ */ a4("span", { class: "locked__hub", "aria-hidden": "true", children: "\u25C6" }),
-      " Set in StudioHub.",
-      " ",
-      /* @__PURE__ */ a4(Link, { href: lock.hub, children: "Change in StudioHub" })
-    ] })
-  ] });
-}
-
-// src/tabs.tsx
-init_hooks();
-function tabAt(hrefs, address) {
-  const path = address.split("?")[0];
-  return hrefs.find((h4) => h4 === address) ?? hrefs.find((h4) => h4 === path) ?? hrefs[0];
-}
-function Tabs({ label, tabs, address }) {
-  const here = tabAt(tabs.map(([href]) => href), address);
-  const opened = _3(/* @__PURE__ */ new Set());
-  opened.current.add(here);
-  const box = _3(null);
-  y3(() => {
-    const own = () => box.current?.querySelectorAll("label[for]").forEach((l4) => l4.querySelector("input, select, textarea") && l4.removeAttribute("for"));
-    const watch = new MutationObserver(own);
-    own();
-    watch.observe(box.current, { childList: true, subtree: true });
-    return () => watch.disconnect();
-  }, []);
-  return /* @__PURE__ */ a4("div", { class: "ui-tabpage", ref: box, children: [
-    /* @__PURE__ */ a4("nav", { class: "ui-tabs", "aria-label": label, children: tabs.map(([href, name]) => /* @__PURE__ */ a4(
-      "a",
-      {
-        href: config.basePath + href,
-        class: `ui-tab${href === here ? " is-active" : ""}`,
-        "aria-current": href === here ? "page" : void 0,
-        onClick: (event) => {
-          if (!config.navigate || !isPlainClick(event)) return;
-          event.preventDefault();
-          config.navigate(href);
-        },
-        children: name
-      },
-      href
-    )) }),
-    tabs.map(([href, , render]) => opened.current.has(href) && /* @__PURE__ */ a4("div", { class: "ui-tabpage__page", hidden: href !== here, children: render() }, href))
-  ] });
-}
-
-// src/modal.tsx
-init_hooks();
-function Steps({ label, steps, at, onStep, reached = steps.length - 1 }) {
-  return /* @__PURE__ */ a4("nav", { class: "ui-steps", "aria-label": label, children: steps.map((name, n2) => /* @__PURE__ */ a4(
-    "button",
-    {
-      type: "button",
-      class: `ui-step${n2 === at ? " is-active" : ""}`,
-      "aria-current": n2 === at ? "step" : void 0,
-      disabled: n2 > reached,
-      onClick: () => onStep(n2),
-      children: [
-        /* @__PURE__ */ a4("span", { class: "ui-step__number", "aria-hidden": "true", children: n2 + 1 }),
-        " ",
-        name
-      ]
-    },
-    n2
-  )) });
-}
-
-// src/paging.tsx
-init_hooks();
-function Pager({ page, pages, total, onPage }) {
-  if (pages < 2) return null;
-  return /* @__PURE__ */ a4("nav", { class: "ui-pager", "aria-label": "Pages", children: [
-    /* @__PURE__ */ a4("button", { type: "button", class: "btn", disabled: page === 0, onClick: () => onPage(page - 1), children: "\u2039 Back" }),
-    /* @__PURE__ */ a4("label", { children: [
-      "Page",
-      " ",
-      /* @__PURE__ */ a4("select", { value: page, onChange: (e3) => onPage(Number(e3.currentTarget.value)), children: Array.from({ length: pages }, (_4, n2) => /* @__PURE__ */ a4("option", { value: n2, children: n2 + 1 }, n2)) }),
-      " ",
-      "of ",
-      pages
-    ] }),
-    /* @__PURE__ */ a4("button", { type: "button", class: "btn", disabled: page >= pages - 1, onClick: () => onPage(page + 1), children: "Next \u203A" }),
-    /* @__PURE__ */ a4("span", { class: "ui-pager__total", children: [
-      total,
-      " in all"
-    ] })
-  ] });
-}
-
-// src/icons.tsx
-var ICONS = {
-  // Campaign: a megaphone
-  mail: /* @__PURE__ */ a4($, { children: [
-    /* @__PURE__ */ a4("path", { d: "M4 10v4a1 1 0 0 0 1 1h3l9 4.5v-15L8 9H5a1 1 0 0 0-1 1Z" }),
-    /* @__PURE__ */ a4("path", { d: "M8 15l1.2 5h2.6l-1-3.7" }),
-    /* @__PURE__ */ a4("path", { d: "M20 10v4" })
-  ] }),
-  // Ledger: a book of accounts
-  ledger: /* @__PURE__ */ a4($, { children: [
-    /* @__PURE__ */ a4("path", { d: "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 6 3Z" }),
-    /* @__PURE__ */ a4("path", { d: "M8.5 3v18" }),
-    /* @__PURE__ */ a4("path", { d: "M11.5 8H16M11.5 12H16M11.5 16h2.5" })
-  ] }),
-  // Forms: a clipboard with ticks
-  forms: /* @__PURE__ */ a4($, { children: [
-    /* @__PURE__ */ a4("rect", { x: "5", y: "4.5", width: "14", height: "17", rx: "1.5" }),
-    /* @__PURE__ */ a4("path", { d: "M9 3h6v3H9z" }),
-    /* @__PURE__ */ a4("path", { d: "m8 11 1.2 1.2L11.5 10M8 16.5l1.2 1.2 2.3-2.2M14 11.5h2.5M14 17h2.5" })
-  ] }),
-  // Timekeeper: a calendar with a clock
-  timekeeper: /* @__PURE__ */ a4($, { children: [
-    /* @__PURE__ */ a4("path", { d: "M20 10V6a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h5.5" }),
-    /* @__PURE__ */ a4("path", { d: "M4 9.5h16M8 3v3.5M16 3v3.5" }),
-    /* @__PURE__ */ a4("circle", { cx: "16.5", cy: "16.5", r: "4.5" }),
-    /* @__PURE__ */ a4("path", { d: "M16.5 14.3v2.4l1.6 1" })
-  ] }),
-  // Pages: a web page
-  pages: /* @__PURE__ */ a4($, { children: [
-    /* @__PURE__ */ a4("rect", { x: "3.5", y: "4.5", width: "17", height: "15", rx: "1.5" }),
-    /* @__PURE__ */ a4("path", { d: "M3.5 8.5h17M6 6.5h.01M8.3 6.5h.01" }),
-    /* @__PURE__ */ a4("path", { d: "M6.5 11.5h5v5h-5zM14 12h3.5M14 16h3.5" })
-  ] }),
-  // Contact: a person's card
-  contact: /* @__PURE__ */ a4($, { children: [
-    /* @__PURE__ */ a4("rect", { x: "3.5", y: "5", width: "17", height: "14", rx: "1.5" }),
-    /* @__PURE__ */ a4("circle", { cx: "9", cy: "10.5", r: "2" }),
-    /* @__PURE__ */ a4("path", { d: "M5.8 16c.4-1.8 1.6-2.7 3.2-2.7s2.8.9 3.2 2.7M15 10h3M15 14h3" })
-  ] }),
-  // Members: a mortarboard
-  members: /* @__PURE__ */ a4($, { children: [
-    /* @__PURE__ */ a4("path", { d: "m12 5 9.5 4.5L12 14 2.5 9.5Z" }),
-    /* @__PURE__ */ a4("path", { d: "M6.5 11.5v4.2c1.5 1.5 3.4 2.3 5.5 2.3s4-.8 5.5-2.3v-4.2M21.5 9.5v5.5" })
-  ] }),
-  // Groups: people together
-  groups: /* @__PURE__ */ a4($, { children: [
-    /* @__PURE__ */ a4("circle", { cx: "9", cy: "8.5", r: "3" }),
-    /* @__PURE__ */ a4("path", { d: "M3.5 18.5c.5-3.2 2.7-5 5.5-5s5 1.8 5.5 5" }),
-    /* @__PURE__ */ a4("path", { d: "M15.5 5.8a3 3 0 0 1 0 5.4M17 14c2 .6 3.2 2.2 3.5 4.5" })
-  ] }),
-  // StudioHub: its apps
-  hub: /* @__PURE__ */ a4($, { children: [
-    /* @__PURE__ */ a4("rect", { x: "4", y: "4", width: "6.5", height: "6.5", rx: "1.5" }),
-    /* @__PURE__ */ a4("rect", { x: "13.5", y: "4", width: "6.5", height: "6.5", rx: "1.5" }),
-    /* @__PURE__ */ a4("rect", { x: "4", y: "13.5", width: "6.5", height: "6.5", rx: "1.5" }),
-    /* @__PURE__ */ a4("rect", { x: "13.5", y: "13.5", width: "6.5", height: "6.5", rx: "1.5" })
-  ] }),
-  // A wait: an hourglass
-  wait: /* @__PURE__ */ a4("path", { d: "M6.5 3.5h11M6.5 20.5h11M8 3.5v3.2c0 2.3 4 3.8 4 5.3s-4 3-4 5.3v3.2M16 3.5v3.2c0 2.3-4 3.8-4 5.3s4 3 4 5.3v3.2" })
-};
-function AppIcon({ slug, name, icon, size = "normal" }) {
-  const drawn = ICONS[slug];
-  return /* @__PURE__ */ a4("span", { class: `ui-icon ui-icon--${size}`, "aria-hidden": "true", children: drawn ? /* @__PURE__ */ a4("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linecap": "round", "stroke-linejoin": "round", children: drawn }) : icon ? /* @__PURE__ */ a4("img", { src: icon, alt: "" }) : name.charAt(0).toUpperCase() });
-}
-
-// src/index.ts
-var VERSION = "0.7.0";
-
 // test/kit.test.tsx
+init_src();
+init_jsxRuntime();
 test("inSection: home only matches itself; sections match their sub-pages", () => {
   assert.equal(inSection("/", "/"), true);
   assert.equal(inSection("/people", "/"), false);
@@ -1314,7 +2324,7 @@ test("steps not reached yet cannot be opened; an unknown app shows its letter", 
   assert.match(q(/* @__PURE__ */ a4(AppIcon, { slug: "ledger", name: "Ledger" })), /<svg/);
   assert.match(q(/* @__PURE__ */ a4(AppIcon, { slug: "other", name: "other" })), />O</);
 });
-test("version", () => assert.equal(VERSION, "0.7.0"));
+test("version", () => assert.equal(VERSION, "0.8.0"));
 test("fit to screen: scales to the window within 80% and 140%; phones and set sizes", async () => {
   const { zoomFor: zoomFor2, DESIGN: DESIGN2 } = await Promise.resolve().then(() => (init_fit(), fit_exports));
   assert.equal(zoomFor2(0, DESIGN2.width, DESIGN2.height), 1);
@@ -1329,4 +2339,27 @@ test("fit to screen: scales to the window within 80% and 140%; phones and set si
     const z4 = zoomFor2(0, w3, h4);
     if (z4 > 1) assert.ok(w3 / z4 >= DESIGN2.width - 1, `${w3}x${h4}`);
   }
+});
+test("ToolRail: one button per part, the current one marked, counts shown", async () => {
+  const { ToolRail: ToolRail2, Workspace: Workspace2 } = await Promise.resolve().then(() => (init_src(), src_exports));
+  configureUi({ basePath: "/inbox" });
+  const html = q(/* @__PURE__ */ a4(ToolRail2, { items: [
+    { href: "/mail", label: "Mail", icon: "\u2709", count: 3, active: true },
+    { href: "/calendar", label: "Calendar", icon: "\u{1F4C5}" }
+  ] }));
+  assert.match(html, /href="\/inbox\/mail"[^>]*aria-current="page"/);
+  assert.match(html, /href="\/inbox\/calendar"/);
+  assert.match(html, />3</);
+  configureUi({ basePath: "" });
+  const page = q(/* @__PURE__ */ a4(
+    Workspace2,
+    {
+      left: { title: "Folders", body: "f" },
+      right: { title: "How to", body: "h" },
+      rail: /* @__PURE__ */ a4(ToolRail2, { items: [] }),
+      children: /* @__PURE__ */ a4("main", { children: "page" })
+    }
+  ));
+  assert.doesNotMatch(page, /How to/);
+  assert.match(page, /ui-rail/);
 });

@@ -90,7 +90,7 @@ test('steps not reached yet cannot be opened; an unknown app shows its letter', 
   assert.match(render(<AppIcon slug="other" name="other" />), />O</);
 });
 
-test('version', () => assert.equal(VERSION, '0.7.0'));
+test('version', () => assert.equal(VERSION, '0.8.0'));
 
 test('fit to screen: scales to the window within 80% and 140%; phones and set sizes', async () => {
   const { zoomFor, DESIGN } = await import('../src/fit');
@@ -107,4 +107,21 @@ test('fit to screen: scales to the window within 80% and 140%; phones and set si
     const z = zoomFor(0, w, h);
     if (z > 1) assert.ok(w / z >= DESIGN.width - 1, `${w}x${h}`);
   }
+});
+
+test('ToolRail: one button per part, the current one marked, counts shown', async () => {
+  const { ToolRail, Workspace } = await import('../src/index');
+  configureUi({ basePath: '/inbox' });
+  const html = render(<ToolRail items={[
+    { href: '/mail', label: 'Mail', icon: '✉', count: 3, active: true },
+    { href: '/calendar', label: 'Calendar', icon: '📅' },
+  ]} />);
+  assert.match(html, /href="\/inbox\/mail"[^>]*aria-current="page"/);
+  assert.match(html, /href="\/inbox\/calendar"/);
+  assert.match(html, />3</);
+  configureUi({ basePath: '' });
+  const page = render(<Workspace left={{ title: 'Folders', body: 'f' }} right={{ title: 'How to', body: 'h' }}
+                                 rail={<ToolRail items={[]} />}><main>page</main></Workspace>);
+  assert.doesNotMatch(page, /How to/);
+  assert.match(page, /ui-rail/);
 });
