@@ -34,10 +34,16 @@ The packages join the shared `studioapps` namespace beside the app's own (`studi
 The kit ships as TypeScript source, which the app's esbuild build compiles along with its own code. At start-up:
 
 ```ts
-import { configureUi, startTheme } from '@studioapps/ui';
+import { configureUi, startFit, startTheme } from '@studioapps/ui';
 configureUi({ navigate, prefsPrefix: 'ledger_pref_', basePath: '/ledger' });
 startTheme();
+startFit(); // scale to the window, as AstrologyStudio's Fit to screen
 ```
+
+With `startFit()` the body is scaled to fit the window, so in the app's own styles write window
+heights as `calc(100 * var(--ui-vh, 1dvh))` (and widths with `--ui-vw`), and turn positions read
+from the screen (`getBoundingClientRect`, `clientX`) into the app's pixels with `toCss()` before
+putting them in a style.
 
 Copy `node_modules/@studioapps/ui/src/ui.css` beside the app's own styles (the build script can
 do it) and load it first. For the window that doesn't scroll, tabs, pages of lists and

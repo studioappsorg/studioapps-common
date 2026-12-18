@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.7.0 — 18 Dec 2026
+
+Fit to screen, as in AstrologyStudio: every app sizes itself to the screen it's on.
+
+- **`startFit()`** (call it after `startTheme()`): the app scales itself to the window, a little
+  smaller on a small laptop (down to 80%) and larger on a big screen (up to 140%), designed at
+  1400 × 900, so a screen shows in full with nothing cut off and nothing lost in empty space. It
+  follows the window as it's resized. Phones (760px or narrower) keep their own size, and printing
+  is always at 100%. Scaled up, the app is never narrower than 1400px of its own, so the side
+  panels still fit beside the page.
+- **Text size:** `useTextSize()`, `setTextSize()` and `TEXT_SIZES` (Fit to screen, 90%, Normal,
+  115%, 130%), kept for the browser in the `studio_text_size` cookie, so the hub and every app on
+  the address follow one choice, in every open tab.
+- **Window units:** while scaled, `--ui-vh` and `--ui-vw` hold 1% of the window in the app's own
+  pixels (browsers disagree on whether vh and vw grow with the zoom). Write
+  `calc(100 * var(--ui-vh, 1dvh))` rather than `100dvh`. The kit's own styles do.
+- **`toCss()`**, `screenScale()`, `zoom()` and `useZoom()`: turn a length read from the screen
+  (a rect, a pointer) into the app's pixels. The splitters and `Pages` use them, so dragging a
+  panel edge and the number of rows that fit stay right at any size.
+
 ## 0.6.0 — 16 Dec 2026
 
 For StudioHub iteration F10: one customer sign-in.

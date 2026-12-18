@@ -1,27 +1,19 @@
-// test/kit.test.tsx
-import { test } from "node:test";
-import assert from "node:assert/strict";
+var __defProp = Object.defineProperty;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __esm = (fn, res, err) => function __init() {
+  if (err) throw err[0];
+  try {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  } catch (e3) {
+    throw err = [e3], e3;
+  }
+};
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
 
 // node_modules/preact/dist/preact.mjs
-var n;
-var t;
-var r;
-var i;
-var f;
-var u;
-var o;
-var e;
-var l;
-var c;
-var a;
-var s;
-var h = /* @__PURE__ */ Symbol.for("pv");
-var p = {};
-var y = [];
-var v = /^m(i|n|o|s|text|space)$/;
-var w = Array.isArray;
-var d = y.slice;
-var _ = Object.assign;
 function g(n2) {
   n2 && n2.parentNode && n2.remove();
 }
@@ -245,28 +237,329 @@ function F(t3, r3, i4) {
 function G(n2, t3, r3) {
   return this.constructor(n2, r3);
 }
-n = { __e: function(n2, t3, r3, i4) {
-  for (var f5, o5, e3; t3 = t3.__; ) if ((f5 = t3.__c) && (t3 = f5.__v) && !(1 & f5.__g)) {
-    f5.__g |= 4;
-    try {
-      if ((e3 = (o5 = f5.constructor) && o5.getDerivedStateFromError) && f5.setState(o5.getDerivedStateFromError(n2)), f5.componentDidCatch && (f5.componentDidCatch(n2, i4 || {}), e3 = 1), e3 && 8 & f5.__g) return void (f5.__g |= 2);
-    } catch (t4) {
-      n2 = t4;
-    }
+var n, t, r, i, f, u, o, e, l, c, a, s, h, p, y, v, w, d, _;
+var init_preact = __esm({
+  "node_modules/preact/dist/preact.mjs"() {
+    h = /* @__PURE__ */ Symbol.for("pv");
+    p = {};
+    y = [];
+    v = /^m(i|n|o|s|text|space)$/;
+    w = Array.isArray;
+    d = y.slice;
+    _ = Object.assign;
+    n = { __e: function(n2, t3, r3, i4) {
+      for (var f5, o5, e3; t3 = t3.__; ) if ((f5 = t3.__c) && (t3 = f5.__v) && !(1 & f5.__g)) {
+        f5.__g |= 4;
+        try {
+          if ((e3 = (o5 = f5.constructor) && o5.getDerivedStateFromError) && f5.setState(o5.getDerivedStateFromError(n2)), f5.componentDidCatch && (f5.componentDidCatch(n2, i4 || {}), e3 = 1), e3 && 8 & f5.__g) return void (f5.__g |= 2);
+        } catch (t4) {
+          n2 = t4;
+        }
+      }
+      throw u = 0, n2;
+    } }, t = 0, r = function(n2) {
+      return null != n2 && n2.constructor === h;
+    }, x.prototype.setState = function(n2, t3) {
+      var r3 = this.__s;
+      r3 && r3 != this.state || (r3 = this.__s = _({}, this.state)), "function" == typeof n2 && (n2 = n2(_({}, r3), this.props)), n2 && (_(r3, n2), this.__v && (t3 && this.__k.push(t3), C(this)));
+    }, x.prototype.forceUpdate = function(n2) {
+      this.__v && (this.__g |= 4, n2 && this.__h.push(n2), C(this));
+    }, x.prototype.render = $, i = [], u = 0, o = function(n2, t3) {
+      return n2.__v.__b - t3.__v.__b;
+    }, e = /* @__PURE__ */ Symbol(), l = /(PointerCapture)$|Capture$/i, c = 0, a = {}, s = 0;
   }
-  throw u = 0, n2;
-} }, t = 0, r = function(n2) {
-  return null != n2 && n2.constructor === h;
-}, x.prototype.setState = function(n2, t3) {
-  var r3 = this.__s;
-  r3 && r3 != this.state || (r3 = this.__s = _({}, this.state)), "function" == typeof n2 && (n2 = n2(_({}, r3), this.props)), n2 && (_(r3, n2), this.__v && (t3 && this.__k.push(t3), C(this)));
-}, x.prototype.forceUpdate = function(n2) {
-  this.__v && (this.__g |= 4, n2 && this.__h.push(n2), C(this));
-}, x.prototype.render = $, i = [], u = 0, o = function(n2, t3) {
-  return n2.__v.__b - t3.__v.__b;
-}, e = /* @__PURE__ */ Symbol(), l = /(PointerCapture)$|Capture$/i, c = 0, a = {}, s = 0;
+});
+
+// node_modules/preact/hooks/dist/hooks.mjs
+function m3(n2) {
+  var u4 = t2++;
+  e2.__h && e2.__h(r2, u4, i3 || n2), i3 = 0;
+  var o5 = r2.__H || (r2.__H = { __: [], __h: [] });
+  return o5.__[u4] || (o5.__[u4] = {});
+}
+function s3(n2) {
+  return i3 = 1, p3(D3, n2);
+}
+function p3(n2, t3, u4) {
+  var i4, f5 = m3(2);
+  return f5.t = n2, f5.__c || (f5.__ = [u4 ? u4(t3) : D3(void 0, t3), function(n3) {
+    var t4 = (f5.__N || f5.__)[0], r3 = f5.t(t4, n3);
+    o3(t4, r3) || (f5.__N = [r3, f5.__[1]], f5.__c.setState({}));
+  }], f5.__c = r2, r2.__f || (r2.__f = true, r2.shouldComponentUpdate = (i4 = r2.shouldComponentUpdate, function(n3, t4, r3) {
+    var u5 = this.__H;
+    if (!u5) return true;
+    var f6 = false, c4 = this.props != n3;
+    if (u5.__.some(function(n4) {
+      n4.__N && (f6 = true, o3(n4.__[0], n4.__N[0]) || (c4 = true));
+    }), i4) {
+      var e3 = i4.call(this, n3, t4, r3);
+      return f6 ? e3 || c4 : e3;
+    }
+    return !f6 || c4;
+  }))), f5.__;
+}
+function y3(n2, t3) {
+  var u4 = m3(3);
+  !e2.__s && C3(u4.__H, t3) && (u4.__P = true, u4.__ = n2, u4.u = t3, r2.__H.__h.push(u4));
+}
+function _3(n2) {
+  return i3 = 5, A2(function() {
+    return { current: n2 };
+  }, []);
+}
+function A2(n2, t3) {
+  var r3 = m3(7);
+  return C3(r3.__H, t3) && (r3.__ = n2(), r3.__H = t3), r3.__;
+}
+function x3(n2) {
+  for (var t3, r3 = [], u4 = function() {
+    try {
+      z3(t3);
+    } catch (u5) {
+      n2 ? e2.__e(u5, { __: (t3 = t3.__P) && t3.__v }) : (t3.__c = function() {
+        throw u5;
+      }, r3.push(t3));
+    }
+  }; t3 = c3.shift(); ) u4();
+  c3 = r3;
+}
+function O3() {
+  var n2;
+  do {
+    for (x3(1); n2 = f3.shift(); ) {
+      var t3 = n2.__H;
+      if (n2.__P && t3) try {
+        t3.__h.some(z3), t3.__h.some(B3), t3.__h = [];
+      } catch (r3) {
+        t3.__h = [], e2.__e(r3, n2.__v);
+      }
+    }
+  } while (c3.length);
+}
+function g3(n2) {
+  var t3 = function() {
+    clearTimeout(r3), P3 && cancelAnimationFrame(u4), setTimeout(n2);
+  }, r3 = setTimeout(t3, 35), u4 = P3 && requestAnimationFrame(t3);
+}
+function k3(n2) {
+  1 != n2 && u3 == e2.requestAnimationFrame || ((u3 = e2.requestAnimationFrame) || g3)(O3);
+}
+function z3(n2) {
+  var t3 = n2.__c;
+  "function" == typeof t3 && (n2.__c = void 0, t3());
+}
+function B3(n2) {
+  n2.__c = n2.__();
+}
+function C3(n2, t3) {
+  return !n2 || n2.length != t3.length || t3.some(function(t4, r3) {
+    return !o3(t4, n2[r3]);
+  });
+}
+function D3(n2, t3) {
+  return "function" == typeof t3 ? t3(n2) : t3;
+}
+var t2, r2, u3, o3, i3, f3, c3, e2, a3, v3, l3, h3, P3;
+var init_hooks = __esm({
+  "node_modules/preact/hooks/dist/hooks.mjs"() {
+    init_preact();
+    o3 = Object.is;
+    i3 = 0;
+    f3 = [];
+    c3 = [];
+    e2 = n;
+    a3 = e2.__r;
+    v3 = e2.diffed;
+    l3 = e2.__c;
+    h3 = e2.unmount;
+    e2.__k = x3, e2.__r = function(n2) {
+      a3 && a3(n2);
+      var u4 = n2.__c, o5 = u4.__H;
+      o5 && (r2 == u4 ? u4.__h = [] : (o5.__h.some(z3), o5.__h.some(B3)), o5.__h = [], o5.__.some(function(n3) {
+        n3.__N && (n3.__ = n3.__N), n3.u = n3.__N = void 0;
+      })), r2 = u4, t2 = 0;
+    }, e2.diffed = function(n2) {
+      v3 && v3(n2);
+      var t3 = n2.__c;
+      t3 && t3.__H && (t3.__H.__h.length && k3(f3.push(t3)), t3.__H.__.some(function(n3) {
+        n3.u && (n3.__H = n3.u);
+      })), r2 = null;
+    }, e2.__c = function(n2, t3) {
+      t3.some(function(n3) {
+        try {
+          n3.__h.some(z3), n3.__h = n3.__h.filter(function(n4) {
+            return !n4.__ || B3(n4);
+          });
+        } catch (t4) {
+          n3.__h = [function() {
+            throw t4;
+          }];
+        }
+      }), l3 && l3(n2, t3);
+    }, e2.unmount = function(n2) {
+      h3 && h3(n2);
+      var t3, r3, u4 = n2.__c;
+      u4 && u4.__H && (u4.__H.__.some(function(u5) {
+        try {
+          if (u5.__P && u5.__c) {
+            if (void 0 === r3) {
+              for (r3 = n2.__; r3 && (!r3.__c || !r3.__c.__P); ) r3 = r3.__;
+              r3 = r3 && r3.__c;
+            }
+            u5.__P = r3, k3(c3.push(u5));
+          } else z3(u5);
+        } catch (n3) {
+          t3 = n3;
+        }
+      }), u4.__H = void 0, t3 && e2.__e(t3, u4.__v));
+    };
+    P3 = "function" == typeof requestAnimationFrame;
+  }
+});
+
+// src/fit.ts
+var fit_exports = {};
+__export(fit_exports, {
+  DESIGN: () => DESIGN,
+  PHONE: () => PHONE,
+  TEXT_SIZES: () => TEXT_SIZES,
+  ZOOM_MAX: () => ZOOM_MAX,
+  ZOOM_MIN: () => ZOOM_MIN,
+  refit: () => refit,
+  screenScale: () => screenScale,
+  setTextSize: () => setTextSize,
+  startFit: () => startFit,
+  textSize: () => textSize,
+  toCss: () => toCss,
+  useTextSize: () => useTextSize,
+  useZoom: () => useZoom,
+  zoom: () => zoom,
+  zoomFor: () => zoomFor
+});
+function textSize() {
+  if (typeof document === "undefined") return 0;
+  const m4 = /(?:^|;\s*)studio_text_size=(\d+)/.exec(document.cookie);
+  const v4 = m4 ? Number(m4[1]) : 0;
+  return isSize(v4) ? v4 : 0;
+}
+function zoomFor(size, width, height) {
+  if (size) return size / 100;
+  if (width <= PHONE) return 1;
+  const fit = Math.min(width / DESIGN.width, height / DESIGN.height);
+  return Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, fit)) * 20) / 20;
+}
+function zoom() {
+  if (typeof document === "undefined" || !document.body) return 1;
+  return parseFloat(document.body.style.zoom) || 1;
+}
+function screenScale() {
+  if (typeof document === "undefined" || !document.body) return 1;
+  const body = document.body;
+  const css = body.offsetWidth;
+  if (!css) return zoom();
+  return body.getBoundingClientRect().width / css || 1;
+}
+function apply() {
+  const body = document.body;
+  if (!body) return;
+  const z4 = printing || !when() ? 1 : zoomFor(textSize(), innerWidth, innerHeight);
+  body.style.zoom = z4 === 1 ? "" : String(z4);
+  const root = document.documentElement.style;
+  root.setProperty("--zoom", String(z4));
+  if (z4 === 1) {
+    root.removeProperty("--ui-vh");
+    root.removeProperty("--ui-vw");
+  } else {
+    root.setProperty("--ui-vh", `${innerHeight / z4 / 100}px`);
+    root.setProperty("--ui-vw", `${document.documentElement.clientWidth / z4 / 100}px`);
+  }
+  dispatchEvent(new CustomEvent(CHANGED, { detail: z4 }));
+}
+function startFit(options = {}) {
+  if (typeof window === "undefined" || started) return;
+  started = true;
+  if (options.when) when = options.when;
+  if (document.body) apply();
+  else addEventListener("DOMContentLoaded", apply, { once: true });
+  addEventListener("resize", apply);
+  const print = (on) => () => {
+    printing = on;
+    apply();
+  };
+  addEventListener("beforeprint", print(true));
+  addEventListener("afterprint", print(false));
+  matchMedia("print").addEventListener?.("change", (e3) => {
+    printing = e3.matches;
+    apply();
+  });
+  if (typeof BroadcastChannel === "function") {
+    channel = new BroadcastChannel(COOKIE);
+    channel.addEventListener("message", apply);
+  }
+}
+function refit() {
+  if (typeof document !== "undefined") apply();
+}
+function setTextSize(size) {
+  const secure = location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = size ? `${COOKIE}=${size}; Path=/; Max-Age=31536000; SameSite=Lax${secure}` : `${COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+  apply();
+  (channel ?? (typeof BroadcastChannel === "function" ? new BroadcastChannel(COOKIE) : null))?.postMessage(size);
+}
+function useTextSize() {
+  const [size, setSize] = s3(textSize);
+  y3(() => {
+    const follow = () => setSize(textSize());
+    addEventListener(CHANGED, follow);
+    return () => removeEventListener(CHANGED, follow);
+  }, []);
+  return [size, (next) => {
+    setTextSize(next);
+    setSize(next);
+  }];
+}
+function useZoom() {
+  const [z4, setZ] = s3(zoom);
+  y3(() => {
+    const follow = () => setZ(zoom());
+    addEventListener(CHANGED, follow);
+    return () => removeEventListener(CHANGED, follow);
+  }, []);
+  return z4;
+}
+var TEXT_SIZES, DESIGN, ZOOM_MIN, ZOOM_MAX, PHONE, COOKIE, CHANGED, isSize, toCss, printing, started, when, channel;
+var init_fit = __esm({
+  "src/fit.ts"() {
+    "use strict";
+    init_hooks();
+    TEXT_SIZES = [
+      [0, "Fit to screen"],
+      [90, "Smaller (90%)"],
+      [100, "Normal"],
+      [115, "Larger (115%)"],
+      [130, "Largest (130%)"]
+    ];
+    DESIGN = { width: 1400, height: 900 };
+    ZOOM_MIN = 0.8;
+    ZOOM_MAX = 1.4;
+    PHONE = 760;
+    COOKIE = "studio_text_size";
+    CHANGED = "studiozoom";
+    isSize = (v4) => v4 === 0 || v4 === 90 || v4 === 100 || v4 === 115 || v4 === 130;
+    toCss = (windowPx) => windowPx / screenScale();
+    printing = false;
+    started = false;
+    when = () => true;
+    channel = null;
+  }
+});
+
+// test/kit.test.tsx
+import { test } from "node:test";
+import assert from "node:assert/strict";
 
 // node_modules/preact-render-to-string/dist/index.mjs
+init_preact();
 var o2 = /* @__PURE__ */ Symbol.for("react.recoverable");
 function i2(e3) {
   return null != e3 && e3.$$typeof === o2;
@@ -586,151 +879,9 @@ function configureUi(options) {
   config.basePath = config.basePath.replace(/\/+$/, "");
 }
 
-// node_modules/preact/hooks/dist/hooks.mjs
-var t2;
-var r2;
-var u3;
-var o3 = Object.is;
-var i3 = 0;
-var f3 = [];
-var c3 = [];
-var e2 = n;
-var a3 = e2.__r;
-var v3 = e2.diffed;
-var l3 = e2.__c;
-var h3 = e2.unmount;
-function m3(n2) {
-  var u4 = t2++;
-  e2.__h && e2.__h(r2, u4, i3 || n2), i3 = 0;
-  var o5 = r2.__H || (r2.__H = { __: [], __h: [] });
-  return o5.__[u4] || (o5.__[u4] = {});
-}
-function s3(n2) {
-  return i3 = 1, p3(D3, n2);
-}
-function p3(n2, t3, u4) {
-  var i4, f5 = m3(2);
-  return f5.t = n2, f5.__c || (f5.__ = [u4 ? u4(t3) : D3(void 0, t3), function(n3) {
-    var t4 = (f5.__N || f5.__)[0], r3 = f5.t(t4, n3);
-    o3(t4, r3) || (f5.__N = [r3, f5.__[1]], f5.__c.setState({}));
-  }], f5.__c = r2, r2.__f || (r2.__f = true, r2.shouldComponentUpdate = (i4 = r2.shouldComponentUpdate, function(n3, t4, r3) {
-    var u5 = this.__H;
-    if (!u5) return true;
-    var f6 = false, c4 = this.props != n3;
-    if (u5.__.some(function(n4) {
-      n4.__N && (f6 = true, o3(n4.__[0], n4.__N[0]) || (c4 = true));
-    }), i4) {
-      var e3 = i4.call(this, n3, t4, r3);
-      return f6 ? e3 || c4 : e3;
-    }
-    return !f6 || c4;
-  }))), f5.__;
-}
-function y3(n2, t3) {
-  var u4 = m3(3);
-  !e2.__s && C3(u4.__H, t3) && (u4.__P = true, u4.__ = n2, u4.u = t3, r2.__H.__h.push(u4));
-}
-function _3(n2) {
-  return i3 = 5, A2(function() {
-    return { current: n2 };
-  }, []);
-}
-function A2(n2, t3) {
-  var r3 = m3(7);
-  return C3(r3.__H, t3) && (r3.__ = n2(), r3.__H = t3), r3.__;
-}
-function x3(n2) {
-  for (var t3, r3 = [], u4 = function() {
-    try {
-      z3(t3);
-    } catch (u5) {
-      n2 ? e2.__e(u5, { __: (t3 = t3.__P) && t3.__v }) : (t3.__c = function() {
-        throw u5;
-      }, r3.push(t3));
-    }
-  }; t3 = c3.shift(); ) u4();
-  c3 = r3;
-}
-function O3() {
-  var n2;
-  do {
-    for (x3(1); n2 = f3.shift(); ) {
-      var t3 = n2.__H;
-      if (n2.__P && t3) try {
-        t3.__h.some(z3), t3.__h.some(B3), t3.__h = [];
-      } catch (r3) {
-        t3.__h = [], e2.__e(r3, n2.__v);
-      }
-    }
-  } while (c3.length);
-}
-e2.__k = x3, e2.__r = function(n2) {
-  a3 && a3(n2);
-  var u4 = n2.__c, o5 = u4.__H;
-  o5 && (r2 == u4 ? u4.__h = [] : (o5.__h.some(z3), o5.__h.some(B3)), o5.__h = [], o5.__.some(function(n3) {
-    n3.__N && (n3.__ = n3.__N), n3.u = n3.__N = void 0;
-  })), r2 = u4, t2 = 0;
-}, e2.diffed = function(n2) {
-  v3 && v3(n2);
-  var t3 = n2.__c;
-  t3 && t3.__H && (t3.__H.__h.length && k3(f3.push(t3)), t3.__H.__.some(function(n3) {
-    n3.u && (n3.__H = n3.u);
-  })), r2 = null;
-}, e2.__c = function(n2, t3) {
-  t3.some(function(n3) {
-    try {
-      n3.__h.some(z3), n3.__h = n3.__h.filter(function(n4) {
-        return !n4.__ || B3(n4);
-      });
-    } catch (t4) {
-      n3.__h = [function() {
-        throw t4;
-      }];
-    }
-  }), l3 && l3(n2, t3);
-}, e2.unmount = function(n2) {
-  h3 && h3(n2);
-  var t3, r3, u4 = n2.__c;
-  u4 && u4.__H && (u4.__H.__.some(function(u5) {
-    try {
-      if (u5.__P && u5.__c) {
-        if (void 0 === r3) {
-          for (r3 = n2.__; r3 && (!r3.__c || !r3.__c.__P); ) r3 = r3.__;
-          r3 = r3 && r3.__c;
-        }
-        u5.__P = r3, k3(c3.push(u5));
-      } else z3(u5);
-    } catch (n3) {
-      t3 = n3;
-    }
-  }), u4.__H = void 0, t3 && e2.__e(t3, u4.__v));
-};
-var P3 = "function" == typeof requestAnimationFrame;
-function g3(n2) {
-  var t3 = function() {
-    clearTimeout(r3), P3 && cancelAnimationFrame(u4), setTimeout(n2);
-  }, r3 = setTimeout(t3, 35), u4 = P3 && requestAnimationFrame(t3);
-}
-function k3(n2) {
-  1 != n2 && u3 == e2.requestAnimationFrame || ((u3 = e2.requestAnimationFrame) || g3)(O3);
-}
-function z3(n2) {
-  var t3 = n2.__c;
-  "function" == typeof t3 && (n2.__c = void 0, t3());
-}
-function B3(n2) {
-  n2.__c = n2.__();
-}
-function C3(n2, t3) {
-  return !n2 || n2.length != t3.length || t3.some(function(t4, r3) {
-    return !o3(t4, n2[r3]);
-  });
-}
-function D3(n2, t3) {
-  return "function" == typeof t3 ? t3(n2) : t3;
-}
-
 // node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs
+init_preact();
+init_preact();
 var f4 = /* @__PURE__ */ Symbol.for("pv");
 var o4 = 0;
 function a4(t3, e3, n2, u4, a5, i4) {
@@ -756,6 +907,7 @@ function Link({ href, children, onNavigate, ...rest }) {
 }
 
 // src/toolbar.tsx
+init_hooks();
 function inSection(path, href, also = []) {
   return [href, ...also].some((h4) => h4 === "/" ? path === "/" : path === h4 || path.startsWith(`${h4}/`));
 }
@@ -864,6 +1016,7 @@ function Toolbar({ brand, items, path, end, label = "Main" }) {
 }
 
 // src/splitter.tsx
+init_hooks();
 var PANEL_LIMITS = { left: [220, 520], right: [240, 560] };
 var CONTENT_MIN = 760;
 function clampWidth(side, value, other, total) {
@@ -873,6 +1026,7 @@ function clampWidth(side, value, other, total) {
 }
 
 // src/primitives.tsx
+init_hooks();
 function EmptyState({ title, children, action }) {
   return /* @__PURE__ */ a4("div", { class: "empty", children: [
     /* @__PURE__ */ a4("h2", { children: title }),
@@ -931,6 +1085,7 @@ function LockedField({ lock, children }) {
 }
 
 // src/tabs.tsx
+init_hooks();
 function tabAt(hrefs, address) {
   const path = address.split("?")[0];
   return hrefs.find((h4) => h4 === address) ?? hrefs.find((h4) => h4 === path) ?? hrefs[0];
@@ -968,6 +1123,7 @@ function Tabs({ label, tabs, address }) {
 }
 
 // src/modal.tsx
+init_hooks();
 function Steps({ label, steps, at, onStep, reached = steps.length - 1 }) {
   return /* @__PURE__ */ a4("nav", { class: "ui-steps", "aria-label": label, children: steps.map((name, n2) => /* @__PURE__ */ a4(
     "button",
@@ -988,6 +1144,7 @@ function Steps({ label, steps, at, onStep, reached = steps.length - 1 }) {
 }
 
 // src/paging.tsx
+init_hooks();
 function Pager({ page, pages, total, onPage }) {
   if (pages < 2) return null;
   return /* @__PURE__ */ a4("nav", { class: "ui-pager", "aria-label": "Pages", children: [
@@ -1074,7 +1231,7 @@ function AppIcon({ slug, name, icon, size = "normal" }) {
 }
 
 // src/index.ts
-var VERSION = "0.6.0";
+var VERSION = "0.7.0";
 
 // test/kit.test.tsx
 test("inSection: home only matches itself; sections match their sub-pages", () => {
@@ -1157,4 +1314,19 @@ test("steps not reached yet cannot be opened; an unknown app shows its letter", 
   assert.match(q(/* @__PURE__ */ a4(AppIcon, { slug: "ledger", name: "Ledger" })), /<svg/);
   assert.match(q(/* @__PURE__ */ a4(AppIcon, { slug: "other", name: "other" })), />O</);
 });
-test("version", () => assert.equal(VERSION, "0.6.0"));
+test("version", () => assert.equal(VERSION, "0.7.0"));
+test("fit to screen: scales to the window within 80% and 140%; phones and set sizes", async () => {
+  const { zoomFor: zoomFor2, DESIGN: DESIGN2 } = await Promise.resolve().then(() => (init_fit(), fit_exports));
+  assert.equal(zoomFor2(0, DESIGN2.width, DESIGN2.height), 1);
+  assert.equal(zoomFor2(0, 1366, 768), 0.85);
+  assert.equal(zoomFor2(0, 1920, 1080), 1.2);
+  assert.equal(zoomFor2(0, 2560, 1440), 1.4);
+  assert.equal(zoomFor2(0, 1024, 600), 0.8);
+  assert.equal(zoomFor2(0, 760, 1e3), 1);
+  assert.equal(zoomFor2(115, 1920, 1080), 1.15);
+  assert.equal(zoomFor2(90, 390, 844), 0.9);
+  for (const w3 of [1400, 1500, 1700, 1920, 2200, 3e3]) for (const h4 of [800, 900, 1100, 1440]) {
+    const z4 = zoomFor2(0, w3, h4);
+    if (z4 > 1) assert.ok(w3 / z4 >= DESIGN2.width - 1, `${w3}x${h4}`);
+  }
+});

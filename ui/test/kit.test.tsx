@@ -90,4 +90,21 @@ test('steps not reached yet cannot be opened; an unknown app shows its letter', 
   assert.match(render(<AppIcon slug="other" name="other" />), />O</);
 });
 
-test('version', () => assert.equal(VERSION, '0.6.0'));
+test('version', () => assert.equal(VERSION, '0.7.0'));
+
+test('fit to screen: scales to the window within 80% and 140%; phones and set sizes', async () => {
+  const { zoomFor, DESIGN } = await import('../src/fit');
+  assert.equal(zoomFor(0, DESIGN.width, DESIGN.height), 1);
+  assert.equal(zoomFor(0, 1366, 768), 0.85);   // small laptop
+  assert.equal(zoomFor(0, 1920, 1080), 1.2);   // full HD
+  assert.equal(zoomFor(0, 2560, 1440), 1.4);   // capped
+  assert.equal(zoomFor(0, 1024, 600), 0.8);    // floored
+  assert.equal(zoomFor(0, 760, 1000), 1);      // a phone keeps its own size
+  assert.equal(zoomFor(115, 1920, 1080), 1.15);
+  assert.equal(zoomFor(90, 390, 844), 0.9);    // a set size applies everywhere
+  // Scaled up, the app is never narrower than it's designed for, so the side panels still fit.
+  for (const w of [1400, 1500, 1700, 1920, 2200, 3000]) for (const h of [800, 900, 1100, 1440]) {
+    const z = zoomFor(0, w, h);
+    if (z > 1) assert.ok(w / z >= DESIGN.width - 1, `${w}x${h}`);
+  }
+});

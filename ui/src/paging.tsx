@@ -6,12 +6,14 @@
 import type { ComponentChildren, RefObject } from 'preact';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Notice } from './primitives';
+import { toCss, useZoom } from './fit';
 
 /** How many rows about `row` pixels high fit below the top of the box, with `head` for headings.
  * In a popup, as many as fit the popup at its tallest (see fitInBox). */
 function useFit(row: number, head: number, count = 0, shown = 0): [RefObject<HTMLDivElement | null>, number] {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(0);
+  const scale = useZoom();
   useLayoutEffect(() => {
     const at = box.current!;
     if (at.closest('dialog')) return fitInBox(at, row, count, shown, setSize);
@@ -19,8 +21,9 @@ function useFit(row: number, head: number, count = 0, shown = 0): [RefObject<HTM
     const measure = () => {
       if (!at.offsetParent) return; // in a tab that isn't showing
       if (innerWidth <= 760) return setSize(10);
-      const top = at.getBoundingClientRect().top + pane.scrollTop;
-      const room = pane.getBoundingClientRect().bottom - top - head - 70; // 70: the page buttons
+      // The screen's pixels, turned into the app's (they differ when the app is scaled to fit).
+      const top = toCss(at.getBoundingClientRect().top) + pane.scrollTop;
+      const room = toCss(pane.getBoundingClientRect().bottom) - top - head - 70; // 70: the page buttons
       setSize(Math.max(3, Math.floor(room / row)));
     };
     const watch = new ResizeObserver(measure);
@@ -28,7 +31,7 @@ function useFit(row: number, head: number, count = 0, shown = 0): [RefObject<HTM
     if (at.previousElementSibling) watch.observe(at.previousElementSibling);
     measure();
     return () => watch.disconnect();
-  }, [row, head, count, shown]);
+  }, [row, head, count, shown, scale]);
   // Rows can be taller than expected: if they didn't fit after all, show fewer. Something opened
   // in a row (<details>, or data-opened) is meant to be scrolled to.
   useLayoutEffect(() => {
@@ -58,8 +61,8 @@ function fitInBox(at: HTMLElement, row: number, count: number, showing: number, 
     const pagerHeight = pager ? pager.offsetHeight + 12 : 0;
     // Each row's real height, once some are showing (headings make it a little more: no harm).
     const each = showing ? Math.max(20, (at.offsetHeight - pagerHeight) / showing) : row;
-    const tallest = parseFloat(getComputedStyle(dialog).maxHeight) || innerHeight * 0.92;
-    const top = pane.getBoundingClientRect().top;
+    const tallest = parseFloat(getComputedStyle(dialog).maxHeight) || toCss(innerHeight) * 0.92;
+    const top = toCss(pane.getBoundingClientRect().top);
     let bottom = top;
     for (const child of Array.from(pane.children)) bottom = Math.max(bottom, lowest(child));
     const used = bottom - top + pane.scrollTop + parseFloat(getComputedStyle(pane).paddingBottom) - pagerHeight;
@@ -93,9 +96,9 @@ function fitInBox(at: HTMLElement, row: number, count: number, showing: number, 
 /** Where something ends, counting the bottom margins of the last things inside it (a card's
  * margin can poke out of the box it's in). */
 function lowest(el: Element): number {
-  let bottom = el.getBoundingClientRect().bottom;
+  let bottom = toCss(el.getBoundingClientRect().bottom);
   for (let at: Element | null = el; at; ) {
-    bottom = Math.max(bottom, at.getBoundingClientRect().bottom + (parseFloat(getComputedStyle(at).marginBottom) || 0));
+    bottom = Math.max(bottom, toCss(at.getBoundingClientRect().bottom) + (parseFloat(getComputedStyle(at).marginBottom) || 0));
     const shown: HTMLElement[] = Array.from(at.children).filter((kid): kid is HTMLElement => (kid as HTMLElement).offsetParent !== null);
     at = shown[shown.length - 1] ?? null;
   }
