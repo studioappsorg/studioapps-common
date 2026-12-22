@@ -12,13 +12,14 @@
 
 from __future__ import annotations
 
-from .message import Attachment, MailError, Message
+from .message import Attachment, Inline, MailError, Message
 from .queue import MailQueue
 from .senders import HubSender, Sender, SmtpSender, smtp_sender
 
 __all__ = [
     "Attachment",
     "HubSender",
+    "Inline",
     "MailError",
     "MailQueue",
     "Message",

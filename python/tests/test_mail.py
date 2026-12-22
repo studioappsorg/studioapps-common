@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from studioapps.mail import MailError, MailQueue, Message, smtp_sender
+from studioapps.mail import Inline, MailError, MailQueue, Message, smtp_sender
 from studioapps.settings import Sending
 
 
@@ -77,3 +77,30 @@ def test_attachments_travel_as_json_and_go_in_the_email() -> None:
         message(attachments=[Attachment("../x.pdf", pdf)]).to_email()  # type: ignore[arg-type]
     with pytest.raises(MailError):
         Message.from_json({**sent.to_json(), "attachments": [{"filename": "a", "content": "not base64!"}]})
+
+
+def test_inline_pictures_travel_in_the_email() -> None:
+    logo = b"\x89PNG\r\n\x1a\nlogo"
+    message = Message(
+        to="a@example.com", subject="Hi", text="Hi", html='<img src="cid:logo.1@app">',
+        inline=[Inline("logo.1@app", logo)], designed=True,
+    )  # fmt: skip
+    again = Message.from_json(message.to_json())
+    assert again.designed and again.inline[0].content == logo and again.inline[0].cid == "logo.1@app"
+    email = again.to_email()
+    page = email.get_body(preferencelist=("html",))
+    assert page is not None
+    related = [p for p in email.walk() if p.get_content_type() == "multipart/related"]
+    assert related, "the picture sits beside the HTML"
+    pictures = [p for p in email.walk() if p.get_content_type() == "image/png"]
+    assert pictures[0]["Content-ID"] == "<logo.1@app>" and pictures[0].get_payload(decode=True) == logo
+    assert Message.from_json({"to": "a@b.c", "subject": "s", "text": "t"}).inline == []
+
+
+def test_inline_must_be_a_picture_with_a_plain_id() -> None:
+    bad = Message(to="a@b.c", subject="s", text="t", html="<p>x</p>", inline=[Inline("x y", b"1")])
+    with pytest.raises(MailError):
+        bad.to_email()
+    bad = Message(to="a@b.c", subject="s", text="t", html="<p>x</p>", inline=[Inline("x", b"1", "text/html")])
+    with pytest.raises(MailError):
+        bad.to_email()

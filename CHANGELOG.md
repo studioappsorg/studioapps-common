@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.0 — 22 Dec 2026
+
+- **Pictures inside an email** (`Message.inline`, `Inline`): a logo the HTML shows as
+  `cid:<id>` travels in the email itself (multipart/related), so it shows straight away, also in
+  mail apps that hold back pictures fetched from elsewhere. It goes through `HubSender` and
+  StudioHub's queue like attachments do.
+- **`Message.designed`**: the HTML is already a whole email in the business's look, so StudioHub
+  sends it as it is instead of putting it inside its own layout.
+
 ## 0.8.0 — 18 Dec 2026
 
 - **`ToolRail`**: a toolbar down the right-hand side, in place of the right panel, with one large
