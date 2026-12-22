@@ -90,7 +90,7 @@ test('steps not reached yet cannot be opened; an unknown app shows its letter', 
   assert.match(render(<AppIcon slug="other" name="other" />), />O</);
 });
 
-test('version', () => assert.equal(VERSION, '0.8.0'));
+test('version', () => assert.equal(VERSION, '0.9.0'));
 
 test('fit to screen: scales to the window within 80% and 140%; phones and set sizes', async () => {
   const { zoomFor, DESIGN } = await import('../src/fit');
